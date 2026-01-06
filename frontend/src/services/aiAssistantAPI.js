@@ -26,7 +26,7 @@ export const aiAssistantService = {
 
   async createChat(title = null) {
     try {
-      const response = await api.post('/aiassistant/chats/', {
+      const response = await api.post('/aiassistant/chats', {
         title: title || 'New Chat'
       });
       return {
@@ -61,7 +61,7 @@ export const aiAssistantService = {
 
   async updateChat(chatId, updates) {
     try {
-      const response = await api.patch(`/aiassistant/chats/${chatId}/`, updates);
+      const response = await api.put(`/aiassistant/chats/${chatId}/`, updates);
       return {
         success: true,
         data: response.data
@@ -93,7 +93,7 @@ export const aiAssistantService = {
   // Message management
   async sendMessage(chatId, content) {
     try {
-      const response = await api.post(`/aiassistant/chats/${chatId}/messages/`, {
+      const response = await api.post(`/aiassistant/chats/${chatId}/messages`, {
         content: content.trim(),
         message_type: "text"
       });
