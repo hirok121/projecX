@@ -15,6 +15,7 @@ from app.models.notification import NotificationType
 from app.services.notification_service import NotificationService
 from app.services.email_service import EmailService
 from app.engines.gentabengine import load_model
+from app.engines.genimgengine import load_model as load_image_model
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -131,6 +132,17 @@ class DiagnosisService:
                     classifier.name,
                     diagnosis.input_data,
                 )
+            elif diagnosis.modality in [
+                ModalityType.MRI.value,
+                ModalityType.CT.value,
+                ModalityType.XRAY.value,
+            ]:
+                result = DiagnosisService._process_image(
+                    disease.storage_path,
+                    classifier.model_path,
+                    classifier.name,
+                    diagnosis.input_file,
+                )
             else:
                 raise NotImplementedError(
                     f"{diagnosis.modality} predictions not yet supported"
@@ -211,6 +223,57 @@ class DiagnosisService:
 
         except Exception as e:
             logger.error(f"❌ Tabular prediction error: {str(e)}")
+            return {
+                "prediction_class": "Unknown",
+                "confidence": 0.0,
+                "class_probability": {},
+                "error": str(e),
+                "processing_time": time.time() - start_time,
+            }
+
+    @staticmethod
+    def _process_image(
+        disease_storage_path: str,
+        classifier_model_path: str,
+        classifier_name: str,
+        input_file: str,
+    ) -> Dict[str, Any]:
+        """
+        Process image data prediction (MRI, CT, X-ray, etc.).
+
+        Args:
+            disease_storage_path: Disease UUID storage path
+            classifier_model_path: Classifier UUID model path
+            classifier_name: Name of the classifier
+            input_file: Path to uploaded image file
+
+        Returns:
+            Dict with prediction results
+        """
+        start_time = time.time()
+
+        try:
+            if not input_file:
+                raise ValueError("No image file provided")
+
+            # Construct full path to model directory
+            model_dir = (
+                Path(settings.ml_models_path)
+                / disease_storage_path
+                / classifier_model_path
+            )
+
+            # Load model and predict
+            predictor = load_image_model(str(model_dir), classifier_name)
+            result = predictor.predict(input_file)
+
+            # Add timing information
+            result["processing_time"] = time.time() - start_time
+
+            return result
+
+        except Exception as e:
+            logger.error(f"❌ Image prediction error: {str(e)}")
             return {
                 "prediction_class": "Unknown",
                 "confidence": 0.0,

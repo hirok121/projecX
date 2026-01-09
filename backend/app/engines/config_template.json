@@ -1,0 +1,81 @@
+{
+  "_comment": "General Image Engine Configuration Template",
+  "_description": "Copy this template to your model directory and adjust the values",
+
+  "framework": "tensorflow",
+  "_framework_options": ["tensorflow", "pytorch", "onnx"],
+
+  "modality": "image",
+  "_modality_note": "Optional: describes the image type (e.g., 'mri', 'xray', 'ct', 'photo')",
+
+  "task": "classification",
+  "_task_note": "Currently only 'classification' is supported",
+
+  "input": {
+    "height": 224,
+    "width": 224,
+    "channels": 3,
+    "_channels_note": "1 for grayscale, 3 for RGB/BGR",
+    "color_mode": "rgb",
+    "_color_mode_options": ["rgb", "bgr", "grayscale"]
+  },
+
+  "preprocessing": {
+    "type": "scale",
+    "_type_options": ["scale", "z", "standard", "none"],
+    "_type_descriptions": {
+      "scale": "Divide by 255 to get [0,1] range",
+      "z": "Z-score normalization (mean=0, std=1)",
+      "standard": "Same as z-score",
+      "none": "No preprocessing"
+    }
+  },
+
+  "output": {
+    "type": "probabilities",
+    "class_names": ["Class1", "Class2", "Class3"],
+    "_class_names_note": "List class names in the same order as model output"
+  },
+
+  "_examples": {
+    "tensorflow_example": {
+      "framework": "tensorflow",
+      "input": {
+        "height": 224,
+        "width": 224,
+        "channels": 3,
+        "color_mode": "rgb"
+      },
+      "preprocessing": { "type": "scale" },
+      "output": { "type": "probabilities", "class_names": ["cat", "dog"] }
+    },
+    "pytorch_example": {
+      "framework": "pytorch",
+      "input": {
+        "height": 256,
+        "width": 256,
+        "channels": 3,
+        "color_mode": "rgb"
+      },
+      "preprocessing": { "type": "standard" },
+      "output": {
+        "type": "probabilities",
+        "class_names": ["normal", "abnormal"]
+      }
+    },
+    "onnx_example": {
+      "framework": "onnx",
+      "input": {
+        "height": 128,
+        "width": 128,
+        "channels": 1,
+        "color_mode": "grayscale"
+      },
+      "preprocessing": { "type": "z" },
+      "output": {
+        "type": "probabilities",
+        "class_names": ["negative", "positive"]
+      }
+    }
+  }
+}
