@@ -10,7 +10,8 @@ idontknow_oauth.json
 /ml_models
 /All_Models
 /app/engines/generalized
-
+/uploads
+/classifiers
 
 # logs
 logs/
