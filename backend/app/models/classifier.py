@@ -49,9 +49,9 @@ class Classifier(Base):
         index=True,
         default=lambda: str(uuid.uuid4()),
     )  # Unique path identifier (UUID-based)
-    model_link = Column(
+    example_image_url = Column(
         String(1000), nullable=True
-    )  # Optional URL to where the model is stored, e.g., S3 link, CDN, etc.
+    )  # Optional URL to an example/sample image for this classifier (for image models)
     model_type = Column(
         String(100), nullable=True
     )  # e.g., "RandomForest", "CNN", "LogisticRegression"
@@ -65,11 +65,6 @@ class Classifier(Base):
     feature_metadata = Column(
         JSON, nullable=True
     )  # {"age": {"unit": "years", "description": "...", "range": "0-120"}}
-
-    # Model configuration (for image models - simple)
-    classifier_config = Column(
-        JSON, nullable=True
-    )  # {"class_labels": ["Normal", "Abnormal"], "input_shape": [224, 224, 3]}
 
     # Performance metrics
     accuracy = Column(Float, nullable=True)
@@ -107,11 +102,10 @@ class Classifier(Base):
             "disease_name": self.disease.name if self.disease else None,
             "modality": self.modality.value if self.modality else None,
             "model_path": self.model_path,
-            "model_link": self.model_link,
+            "example_image_url": self.example_image_url,
             "model_type": self.model_type,
             "required_features": self.required_features or [],
             "feature_metadata": self.feature_metadata or {},
-            "classifier_config": self.classifier_config or {},
             "accuracy": self.accuracy,
             "precision": self.precision,
             "recall": self.recall,

@@ -5,9 +5,12 @@ Classifier Router - CRUD endpoints for classifier management
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from typing import List, Optional
+import uuid
+import logging
 
 from app.db.connection import get_db
 from app.services.classifier_service import ClassifierService
+from app.services.supabase_storage import SupabaseStorage
 from app.schemas.classifier import (
     ClassifierCreate,
     ClassifierUpdate,
@@ -18,6 +21,7 @@ from app.schemas.classifier import (
 )
 from app.core.logging import log_endpoint_activity, track_endpoint_performance
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/classifiers", tags=["classifiers"])
 
 
@@ -26,7 +30,7 @@ router = APIRouter(prefix="/classifiers", tags=["classifiers"])
 def create_classifier(classifier_data: ClassifierCreate, db: Session = Depends(get_db)):
     """
     Create a new classifier - Step 1: Basic Information.
-    
+
     Creates classifier with basic info including title, description, authors, and links.
     """
     log_endpoint_activity(
@@ -48,12 +52,12 @@ def extract_features_from_file(
 ):
     """
     Extract features from a features.pkl file without requiring a classifier ID.
-    
+
     This endpoint is used during the wizard to preview features before creating the classifier.
-    
+
     Args:
         features_file: The features.pkl file
-        
+
     Returns:
         Dict with extracted features and count
     """
@@ -64,12 +68,10 @@ def extract_features_from_file(
     )
 
     if not features_file.filename.endswith(".pkl"):
-        raise HTTPException(
-            status_code=400, detail="File must be a .pkl file"
-        )
+        raise HTTPException(status_code=400, detail="File must be a .pkl file")
 
     result = ClassifierService.extract_features_from_file(features_file)
-    
+
     return {
         "features": result["features"],
         "count": result["count"],
@@ -89,7 +91,7 @@ def upload_model_files(
 ):
     """
     Upload model pickle files for a tabular classifier - Step 2 (Tabular).
-    
+
     Automatically extracts and updates required_features from features.pkl.
 
     Required files:
@@ -134,7 +136,7 @@ def upload_model_files(
         "message": "Model files uploaded successfully",
         "saved_files": result["saved_files"],
         "extracted_features": result["extracted_features"],
-        "feature_count": result["feature_count"]
+        "feature_count": result["feature_count"],
     }
 
 
@@ -143,12 +145,17 @@ def upload_model_files(
 def upload_image_model(
     classifier_id: int,
     model_file: UploadFile = File(...),
+    config_file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
     """
-    Upload single model file for image classifier - Step 2 (Image).
+    Upload model file and config.json for image classifier - Step 2 (Image).
 
-    Supported formats:
+    Required files:
+    - model_file: Model file (.h5, .keras, .pt, .pth, .onnx)
+    - config_file: config.json with model configuration
+
+    Supported model formats:
     - TensorFlow: .h5, .keras
     - PyTorch: .pt, .pth
     - ONNX: .onnx
@@ -159,13 +166,21 @@ def upload_image_model(
         additional_info={"classifier_id": classifier_id},
     )
 
+    # Validate config file
+    if not config_file.filename.endswith(".json"):
+        raise HTTPException(status_code=400, detail="Config file must be a .json file")
+
     saved_paths = ClassifierService.upload_image_model_file(
         db=db,
         classifier_id=classifier_id,
         model_file=model_file,
+        config_file=config_file,
     )
 
-    return {"message": "Image model file uploaded successfully", "saved_files": saved_paths}
+    return {
+        "message": "Image model and config files uploaded successfully",
+        "saved_files": saved_paths,
+    }
 
 
 @router.post("/{classifier_id}/extract-features")
@@ -173,7 +188,7 @@ def upload_image_model(
 def extract_features(classifier_id: int, db: Session = Depends(get_db)):
     """
     Extract feature names from uploaded features.pkl file - Step 2 (Tabular).
-    
+
     This automatically updates the classifier's required_features field.
     """
     log_endpoint_activity(
@@ -202,7 +217,7 @@ def update_tabular_metadata(
 ):
     """
     Update tabular classifier metadata - Step 3 (Tabular).
-    
+
     Updates feature metadata and performance metrics for tabular models.
     """
     log_endpoint_activity(
@@ -220,18 +235,83 @@ def update_tabular_metadata(
 @track_endpoint_performance("classifier", "update_image_metadata")
 def update_image_metadata(
     classifier_id: int,
-    metadata: ImageMetadataUpdate,
+    example_image: Optional[UploadFile] = File(None),
+    accuracy: Optional[float] = Form(None),
+    precision: Optional[float] = Form(None),
+    recall: Optional[float] = Form(None),
+    f1_score: Optional[float] = Form(None),
+    auc_roc: Optional[float] = Form(None),
+    sensitivity: Optional[float] = Form(None),
+    specificity: Optional[float] = Form(None),
+    training_date: Optional[str] = Form(None),
+    training_samples: Optional[int] = Form(None),
     db: Session = Depends(get_db),
 ):
     """
     Update image classifier metadata - Step 3 (Image).
-    
-    Updates model configuration and performance metrics for image models.
+
+    Uploads example image to Supabase storage and stores performance metrics.
+
+    Args:
+        classifier_id: ID of the classifier
+        example_image: Optional example/sample image file (jpg, png, etc.)
+        accuracy: Model accuracy (0-1)
+        precision: Precision metric (0-1)
+        recall: Recall metric (0-1)
+        f1_score: F1 score (0-1)
+        auc_roc: AUC-ROC score (0-1)
+        sensitivity: Sensitivity metric (0-1)
+        specificity: Specificity metric (0-1)
+        training_date: Date when model was trained
+        training_samples: Number of training samples
     """
     log_endpoint_activity(
         "classifier",
         "update_image_metadata",
         additional_info={"classifier_id": classifier_id},
+    )
+
+    # Upload image to Supabase if provided
+    example_image_url = None
+    if example_image:
+        # Validate image file type
+        allowed_extensions = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"]
+        file_ext = example_image.filename[example_image.filename.rfind(".") :].lower()
+        if file_ext not in allowed_extensions:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid image type. Allowed: {', '.join(allowed_extensions)}",
+            )
+
+        try:
+            # Generate unique path: {classifier_id}/example_{uuid}.{ext}
+            unique_filename = f"example_{uuid.uuid4().hex[:12]}{file_ext}"
+            storage_path = f"{classifier_id}/{unique_filename}"
+
+            example_image_url = SupabaseStorage.upload_file(
+                bucket="classifiers", path=storage_path, file_obj=example_image.file
+            )
+            logger.info(f"✅ Uploaded example image to: {example_image_url}")
+        except Exception as e:
+            logger.error(f"❌ Failed to upload image: {str(e)}")
+            raise HTTPException(
+                status_code=500, detail=f"Failed to upload image: {str(e)}"
+            )
+
+    # Create metadata update object
+    from app.schemas.classifier import ImageMetadataUpdate
+
+    metadata = ImageMetadataUpdate(
+        example_image_url=example_image_url,
+        accuracy=accuracy,
+        precision=precision,
+        recall=recall,
+        f1_score=f1_score,
+        auc_roc=auc_roc,
+        sensitivity=sensitivity,
+        specificity=specificity,
+        training_date=training_date,
+        training_samples=training_samples,
     )
 
     return ClassifierService.update_image_metadata(
@@ -251,11 +331,11 @@ def list_classifiers(
 ):
     """
     Get list of classifiers with optional filters - Summary view only.
-    
+
     Returns: name, modality, description, authors, links, required_features, accuracy
-    Excludes: feature_metadata, classifier_config, detailed metrics
-    
-    Note: is_active defaults to None (returns all classifiers). 
+    Excludes: feature_metadata, detailed metrics
+
+    Note: is_active defaults to None (returns all classifiers).
     Set to True for active only, False for inactive only.
     """
     log_endpoint_activity(
@@ -279,8 +359,8 @@ def list_classifiers(
 def get_classifier(classifier_id: int, db: Session = Depends(get_db)):
     """
     Get a specific classifier by ID - Full details.
-    
-    Returns all fields including feature_metadata, classifier_config, and all metrics.
+
+    Returns all fields including feature_metadata and all metrics.
     """
     log_endpoint_activity(
         "classifier", "get_classifier", additional_info={"classifier_id": classifier_id}
@@ -313,10 +393,10 @@ def update_classifier(
 ):
     """
     Update a classifier - Basic info only (same as create).
-    
+
     Updates: name, title, description, authors, links, model_type, version, is_active
-    
-    Note: 
+
+    Note:
     - disease_id and modality cannot be updated
     - Use PUT /classifiers/{id}/tabular-metadata to update tabular metadata
     - Use PUT /classifiers/{id}/image-metadata to update image metadata
@@ -337,7 +417,7 @@ def update_classifier(
 def toggle_classifier_active(classifier_id: int, db: Session = Depends(get_db)):
     """
     Toggle classifier active status (activate/deactivate).
-    
+
     Toggles the is_active field between True and False.
     """
     log_endpoint_activity(
@@ -346,7 +426,9 @@ def toggle_classifier_active(classifier_id: int, db: Session = Depends(get_db)):
         additional_info={"classifier_id": classifier_id},
     )
 
-    return ClassifierService.toggle_classifier_active(db=db, classifier_id=classifier_id)
+    return ClassifierService.toggle_classifier_active(
+        db=db, classifier_id=classifier_id
+    )
 
 
 @router.delete("/{classifier_id}")

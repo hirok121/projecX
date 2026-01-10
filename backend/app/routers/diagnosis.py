@@ -2,14 +2,25 @@
 Diagnosis Router - Endpoints for diagnosis requests
 """
 
-from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    BackgroundTasks,
+    HTTPException,
+    UploadFile,
+    File,
+    Form,
+)
 from sqlalchemy.orm import Session
 from typing import Optional
+import uuid
+import os
 
 from app.db.connection import get_db
 from app.routers.auth import get_current_user
 from app.models.user import User
 from app.services.diagnosis_service import DiagnosisService
+from app.services.supabase_storage import SupabaseStorage
 from app.schemas.diagnosis import (
     DiagnosisCreate,
     DiagnosisResponse,
@@ -17,20 +28,33 @@ from app.schemas.diagnosis import (
 )
 from app.core.logging import log_endpoint_activity, track_endpoint_performance
 from app.core.config import settings
+import logging
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/diagnosis", tags=["diagnosis"])
 
 
 @router.post("/", response_model=DiagnosisAcknowledgement)
 @track_endpoint_performance("diagnosis", "create")
-def create_diagnosis(
-    diagnosis_data: DiagnosisCreate,
+async def create_diagnosis(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    # Form fields for compatibility with both JSON and multipart/form-data
+    classifier_id: int = Form(...),
+    name: Optional[str] = Form(None),
+    age: Optional[int] = Form(None),
+    sex: Optional[str] = Form(None),
+    input_file: Optional[UploadFile] = File(None),
+    # For tabular data sent as JSON string
+    input_data: Optional[str] = Form(None),
 ):
     """
     Create a new diagnosis request.
+
+    Accepts both:
+    - JSON: {classifier_id, name, age, sex, input_data}
+    - FormData: classifier_id, name, age, sex, input_file (for image uploads)
 
     Returns immediate acknowledgement while processing happens in background.
     User will receive email and notification when complete.
@@ -40,21 +64,69 @@ def create_diagnosis(
         "create_diagnosis",
         additional_info={
             "user_id": current_user.id,
-            "classifier_id": diagnosis_data.classifier_id,
+            "classifier_id": classifier_id,
         },
     )
 
     try:
+        # Handle file upload if provided
+        saved_file_url = None
+        if input_file:
+            # Validate file type for images
+            allowed_extensions = [
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".gif",
+                ".webp",
+                ".bmp",
+                ".dcm",
+            ]
+            file_ext = input_file.filename[input_file.filename.rfind(".") :].lower()
+            if file_ext not in allowed_extensions:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid file type. Allowed: {', '.join(allowed_extensions)}",
+                )
+
+            try:
+                # Upload to Supabase storage in "diagnosis-inputs" bucket
+                # Path: diagnosis-inputs/user_{user_id}/diagnosis_{uuid}.{ext}
+                unique_filename = f"diagnosis_{uuid.uuid4().hex[:12]}{file_ext}"
+                storage_path = f"user_{current_user.id}/{unique_filename}"
+
+                saved_file_url = SupabaseStorage.upload_file(
+                    bucket="diagnosis",
+                    path=storage_path,
+                    file_obj=input_file.file,
+                )
+                logger.info(f"✅ Uploaded input file to Supabase: {saved_file_url}")
+            except Exception as e:
+                logger.error(f"❌ Failed to upload input file: {str(e)}")
+                raise HTTPException(
+                    status_code=500, detail=f"Failed to upload input file: {str(e)}"
+                )
+
+        # Parse input_data if provided as JSON string
+        parsed_input_data = None
+        if input_data:
+            import json
+
+            try:
+                parsed_input_data = json.loads(input_data)
+            except json.JSONDecodeError:
+                logger.warning(f"Failed to parse input_data JSON: {input_data}")
+
         # Create diagnosis record
         diagnosis = DiagnosisService.create_diagnosis(
             db=db,
             user_id=current_user.id,
-            classifier_id=diagnosis_data.classifier_id,
-            name=diagnosis_data.name,
-            age=diagnosis_data.age,
-            sex=diagnosis_data.sex,
-            input_data=diagnosis_data.input_data,
-            input_file=diagnosis_data.input_file,
+            classifier_id=classifier_id,
+            name=name,
+            age=age,
+            sex=sex,
+            input_data=parsed_input_data,
+            input_file=saved_file_url,  # Store Supabase URL instead of file path
         )
 
         # Add background task to process diagnosis
@@ -73,6 +145,7 @@ def create_diagnosis(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        logger.error(f"Failed to create diagnosis: {str(e)}")
         raise HTTPException(
             status_code=500, detail=f"Failed to create diagnosis: {str(e)}"
         )
@@ -96,7 +169,7 @@ def get_diagnosis(
         diagnosis = DiagnosisService.get_diagnosis(
             db=db, diagnosis_id=diagnosis_id, user_id=current_user.id
         )
-        
+
         # Enrich with disease and classifier information
         diagnosis_dict = {
             "id": diagnosis.id,
@@ -120,16 +193,30 @@ def get_diagnosis(
             "completed_at": diagnosis.completed_at,
             # Disease info
             "disease_name": diagnosis.disease.name if diagnosis.disease else None,
-            "disease_description": diagnosis.disease.description if diagnosis.disease else None,
-            "disease_blog_link": diagnosis.disease.blog_link if diagnosis.disease else None,
+            "disease_description": (
+                diagnosis.disease.description if diagnosis.disease else None
+            ),
+            "disease_blog_link": (
+                diagnosis.disease.blog_link if diagnosis.disease else None
+            ),
             # Classifier info
-            "classifier_name": diagnosis.classifier.name if diagnosis.classifier else None,
-            "classifier_title": diagnosis.classifier.name if diagnosis.classifier else None,
-            "classifier_description": diagnosis.classifier.description if diagnosis.classifier else None,
-            "classifier_blog_link": diagnosis.classifier.blog_link if diagnosis.classifier else None,
-            "classifier_paper_link": diagnosis.classifier.paper_link if diagnosis.classifier else None,
+            "classifier_name": (
+                diagnosis.classifier.name if diagnosis.classifier else None
+            ),
+            "classifier_title": (
+                diagnosis.classifier.name if diagnosis.classifier else None
+            ),
+            "classifier_description": (
+                diagnosis.classifier.description if diagnosis.classifier else None
+            ),
+            "classifier_blog_link": (
+                diagnosis.classifier.blog_link if diagnosis.classifier else None
+            ),
+            "classifier_paper_link": (
+                diagnosis.classifier.paper_link if diagnosis.classifier else None
+            ),
         }
-        
+
         return diagnosis_dict
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -160,7 +247,7 @@ def get_my_diagnoses(
         skip=skip,
         limit=limit,
     )
-    
+
     # Enrich with disease and classifier information
     enriched_diagnoses = []
     for diagnosis in diagnoses:
@@ -186,17 +273,31 @@ def get_my_diagnoses(
             "completed_at": diagnosis.completed_at,
             # Disease info
             "disease_name": diagnosis.disease.name if diagnosis.disease else None,
-            "disease_description": diagnosis.disease.description if diagnosis.disease else None,
-            "disease_blog_link": diagnosis.disease.blog_link if diagnosis.disease else None,
+            "disease_description": (
+                diagnosis.disease.description if diagnosis.disease else None
+            ),
+            "disease_blog_link": (
+                diagnosis.disease.blog_link if diagnosis.disease else None
+            ),
             # Classifier info
-            "classifier_name": diagnosis.classifier.name if diagnosis.classifier else None,
-            "classifier_title": diagnosis.classifier.name if diagnosis.classifier else None,
-            "classifier_description": diagnosis.classifier.description if diagnosis.classifier else None,
-            "classifier_blog_link": diagnosis.classifier.blog_link if diagnosis.classifier else None,
-            "classifier_paper_link": diagnosis.classifier.paper_link if diagnosis.classifier else None,
+            "classifier_name": (
+                diagnosis.classifier.name if diagnosis.classifier else None
+            ),
+            "classifier_title": (
+                diagnosis.classifier.name if diagnosis.classifier else None
+            ),
+            "classifier_description": (
+                diagnosis.classifier.description if diagnosis.classifier else None
+            ),
+            "classifier_blog_link": (
+                diagnosis.classifier.blog_link if diagnosis.classifier else None
+            ),
+            "classifier_paper_link": (
+                diagnosis.classifier.paper_link if diagnosis.classifier else None
+            ),
         }
         enriched_diagnoses.append(diagnosis_dict)
-    
+
     return enriched_diagnoses
 
 
@@ -214,7 +315,7 @@ def get_all_diagnoses_admin(
     # Check if user is admin
     if not (current_user.is_staff or current_user.is_superuser):
         raise HTTPException(status_code=403, detail="Admin access required")
-    
+
     log_endpoint_activity(
         "diagnosis",
         "list_all_diagnoses_admin",
@@ -228,7 +329,7 @@ def get_all_diagnoses_admin(
         skip=skip,
         limit=limit,
     )
-    
+
     # Enrich with disease and classifier information
     enriched_diagnoses = []
     for diagnosis in diagnoses:
@@ -254,15 +355,29 @@ def get_all_diagnoses_admin(
             "completed_at": diagnosis.completed_at,
             # Disease info
             "disease_name": diagnosis.disease.name if diagnosis.disease else None,
-            "disease_description": diagnosis.disease.description if diagnosis.disease else None,
-            "disease_blog_link": diagnosis.disease.blog_link if diagnosis.disease else None,
+            "disease_description": (
+                diagnosis.disease.description if diagnosis.disease else None
+            ),
+            "disease_blog_link": (
+                diagnosis.disease.blog_link if diagnosis.disease else None
+            ),
             # Classifier info
-            "classifier_name": diagnosis.classifier.name if diagnosis.classifier else None,
-            "classifier_title": diagnosis.classifier.name if diagnosis.classifier else None,
-            "classifier_description": diagnosis.classifier.description if diagnosis.classifier else None,
-            "classifier_blog_link": diagnosis.classifier.blog_link if diagnosis.classifier else None,
-            "classifier_paper_link": diagnosis.classifier.paper_link if diagnosis.classifier else None,
+            "classifier_name": (
+                diagnosis.classifier.name if diagnosis.classifier else None
+            ),
+            "classifier_title": (
+                diagnosis.classifier.name if diagnosis.classifier else None
+            ),
+            "classifier_description": (
+                diagnosis.classifier.description if diagnosis.classifier else None
+            ),
+            "classifier_blog_link": (
+                diagnosis.classifier.blog_link if diagnosis.classifier else None
+            ),
+            "classifier_paper_link": (
+                diagnosis.classifier.paper_link if diagnosis.classifier else None
+            ),
         }
         enriched_diagnoses.append(diagnosis_dict)
-    
+
     return enriched_diagnoses
