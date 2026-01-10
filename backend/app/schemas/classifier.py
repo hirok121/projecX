@@ -123,6 +123,7 @@ class ClassifierResponse(ClassifierBase):
 
     id: int
     model_path: str
+    example_image_url: Optional[str] = None
     disease_name: Optional[str] = None
     feature_metadata: Optional[dict] = None
     blog_link: Optional[str] = Field(None, max_length=500)

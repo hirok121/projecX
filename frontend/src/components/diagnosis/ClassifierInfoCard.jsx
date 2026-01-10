@@ -10,8 +10,11 @@ import {
 } from "@mui/material";
 import ArticleIcon from "@mui/icons-material/Article";
 import DescriptionIcon from "@mui/icons-material/Description";
+import ImageIcon from "@mui/icons-material/Image";
+import { useState } from "react";
 
 function ClassifierInfoCard({ classifierData, disease, modality }) {
+  const [imageError, setImageError] = useState(false);
   const getModalityLabel = () => {
     const labels = {
       mri: "MRI",
@@ -181,26 +184,26 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
       <Divider sx={{ mb: 2 }} />
 
       {/* Example Image for Image-based Classifiers */}
-      {classifierData.example_image_url &&
-        modality &&
-        modality.toLowerCase() !== "tabular" && (
-          <Box sx={{ mb: 2 }}>
-            <Typography
-              variant="subtitle2"
-              sx={{ fontWeight: 600, color: "#374151", mb: 1 }}
-            >
-              Example Input Image
-            </Typography>
-            <Box
-              sx={{
-                width: "100%",
-                maxWidth: 400,
-                borderRadius: 2,
-                overflow: "hidden",
-                border: "2px solid #10B981",
-                boxShadow: 2,
-              }}
-            >
+      {modality && modality.toLowerCase() !== "tabular" && (
+        <Box sx={{ mb: 2 }}>
+          <Typography
+            variant="subtitle2"
+            sx={{ fontWeight: 600, color: "#374151", mb: 1 }}
+          >
+            Example Input Image
+          </Typography>
+          <Box
+            sx={{
+              width: "100%",
+              maxWidth: 400,
+              borderRadius: 2,
+              overflow: "hidden",
+              border: "2px solid #10B981",
+              boxShadow: 2,
+              backgroundColor: "#F3F4F6",
+            }}
+          >
+            {classifierData.example_image_url && !imageError ? (
               <img
                 src={classifierData.example_image_url}
                 alt="Example input for this classifier"
@@ -210,18 +213,36 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
                   display: "block",
                 }}
                 onError={(e) => {
-                  e.target.style.display = "none";
+                  setImageError(true);
                 }}
               />
-            </Box>
-            <Typography
-              variant="caption"
-              sx={{ color: "#6B7280", mt: 1, display: "block" }}
-            >
-              Sample image showing the expected input format
-            </Typography>
+            ) : (
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 200,
+                  backgroundColor: "#F3F4F6",
+                  color: "#9CA3AF",
+                }}
+              >
+                <ImageIcon sx={{ fontSize: 64, mb: 1, opacity: 0.5 }} />
+                <Typography variant="body2" sx={{ color: "#6B7280" }}>
+                  No example image available
+                </Typography>
+              </Box>
+            )}
           </Box>
-        )}
+          <Typography
+            variant="caption"
+            sx={{ color: "#6B7280", mt: 1, display: "block" }}
+          >
+            Sample image showing the expected input format
+          </Typography>
+        </Box>
+      )}
 
       {/* Model Details and Performance Metrics */}
       <Box

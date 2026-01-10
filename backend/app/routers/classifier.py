@@ -284,9 +284,9 @@ def update_image_metadata(
             )
 
         try:
-            # Generate unique path: classifiers/{classifier_id}/example_{uuid}.{ext}
+            # Generate unique path: {classifier_id}/example_{uuid}.{ext}
             unique_filename = f"example_{uuid.uuid4().hex[:12]}{file_ext}"
-            storage_path = f"classifiers/{classifier_id}/{unique_filename}"
+            storage_path = f"{classifier_id}/{unique_filename}"
 
             example_image_url = SupabaseStorage.upload_file(
                 bucket="classifiers", path=storage_path, file_obj=example_image.file

@@ -20,6 +20,7 @@ from app.db.connection import get_db
 from app.routers.auth import get_current_user
 from app.models.user import User
 from app.services.diagnosis_service import DiagnosisService
+from app.services.supabase_storage import SupabaseStorage
 from app.schemas.diagnosis import (
     DiagnosisCreate,
     DiagnosisResponse,
@@ -69,24 +70,42 @@ async def create_diagnosis(
 
     try:
         # Handle file upload if provided
-        saved_file_path = None
+        saved_file_url = None
         if input_file:
-            # Save uploaded file to temporary location
-            upload_dir = os.path.join("uploads", "diagnosis", str(current_user.id))
-            os.makedirs(upload_dir, exist_ok=True)
+            # Validate file type for images
+            allowed_extensions = [
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".gif",
+                ".webp",
+                ".bmp",
+                ".dcm",
+            ]
+            file_ext = input_file.filename[input_file.filename.rfind(".") :].lower()
+            if file_ext not in allowed_extensions:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid file type. Allowed: {', '.join(allowed_extensions)}",
+                )
 
-            # Generate unique filename
-            file_ext = os.path.splitext(input_file.filename)[1]
-            unique_filename = f"{uuid.uuid4().hex}{file_ext}"
-            file_path = os.path.join(upload_dir, unique_filename)
+            try:
+                # Upload to Supabase storage in "diagnosis-inputs" bucket
+                # Path: diagnosis-inputs/user_{user_id}/diagnosis_{uuid}.{ext}
+                unique_filename = f"diagnosis_{uuid.uuid4().hex[:12]}{file_ext}"
+                storage_path = f"user_{current_user.id}/{unique_filename}"
 
-            # Save file
-            with open(file_path, "wb") as buffer:
-                content = await input_file.read()
-                buffer.write(content)
-
-            saved_file_path = file_path
-            logger.info(f"Saved uploaded file to: {saved_file_path}")
+                saved_file_url = SupabaseStorage.upload_file(
+                    bucket="diagnosis",
+                    path=storage_path,
+                    file_obj=input_file.file,
+                )
+                logger.info(f"✅ Uploaded input file to Supabase: {saved_file_url}")
+            except Exception as e:
+                logger.error(f"❌ Failed to upload input file: {str(e)}")
+                raise HTTPException(
+                    status_code=500, detail=f"Failed to upload input file: {str(e)}"
+                )
 
         # Parse input_data if provided as JSON string
         parsed_input_data = None
@@ -107,7 +126,7 @@ async def create_diagnosis(
             age=age,
             sex=sex,
             input_data=parsed_input_data,
-            input_file=saved_file_path,
+            input_file=saved_file_url,  # Store Supabase URL instead of file path
         )
 
         # Add background task to process diagnosis
