@@ -97,7 +97,7 @@ class ClassifierService:
     def extract_features_from_file(features_file: UploadFile) -> Dict[str, Any]:
         """
         Extract features from a features.pkl file without requiring a classifier ID.
-        
+
         This is used during the wizard to preview features before creating the classifier.
 
         Args:
@@ -115,14 +115,14 @@ class ClassifierService:
             # Read features from file
             features_content = features_file.file.read()
             features_file.file.seek(0)  # Reset file pointer
-            
+
             # Extract features from the uploaded file
             features = pickle.loads(features_content)
             if not isinstance(features, list):
-                features = list(features) if hasattr(features, '__iter__') else []
-            
+                features = list(features) if hasattr(features, "__iter__") else []
+
             logger.info(f"✅ Extracted {len(features)} features from features.pkl")
-            
+
             return {
                 "features": features,
                 "count": len(features),
@@ -131,7 +131,7 @@ class ClassifierService:
             logger.error(f"❌ Failed to extract features: {str(e)}")
             raise HTTPException(
                 status_code=400,
-                detail=f"Failed to extract features from file: {str(e)}"
+                detail=f"Failed to extract features from file: {str(e)}",
             )
 
     @staticmethod
@@ -178,21 +178,19 @@ class ClassifierService:
             # Read features from features_file before saving
             features_content = features_file.file.read()
             features_file.file.seek(0)  # Reset file pointer for saving
-            
+
             # Extract features from the uploaded file
             try:
                 features = pickle.loads(features_content)
                 if not isinstance(features, list):
-                    features = list(features) if hasattr(features, '__iter__') else []
-                
+                    features = list(features) if hasattr(features, "__iter__") else []
+
                 # Update classifier with extracted features
                 classifier.required_features = features
                 db.commit()
                 db.refresh(classifier)
-                
-                logger.info(
-                    f"✅ Extracted {len(features)} features from features.pkl"
-                )
+
+                logger.info(f"✅ Extracted {len(features)} features from features.pkl")
             except Exception as e:
                 logger.warning(f"⚠️ Could not extract features: {str(e)}")
                 features = []
@@ -219,11 +217,11 @@ class ClassifierService:
             logger.info(
                 f"✅ Uploaded model files and activated classifier: {classifier.name} (ID: {classifier.id})"
             )
-            
+
             return {
                 "saved_files": saved_paths,
                 "extracted_features": features,
-                "feature_count": len(features)
+                "feature_count": len(features),
             }
 
         except Exception as e:
@@ -256,7 +254,7 @@ class ClassifierService:
     ) -> List[Classifier]:
         """
         Get list of classifiers with filters.
-        
+
         Args:
             is_active: None = all classifiers, True = active only, False = inactive only
         """
@@ -316,17 +314,18 @@ class ClassifierService:
 
         if not os.path.exists(features_path):
             raise HTTPException(
-                status_code=404, detail="features.pkl file not found. Please upload model files first."
+                status_code=404,
+                detail="features.pkl file not found. Please upload model files first.",
             )
 
         try:
-            with open(features_path, 'rb') as f:
+            with open(features_path, "rb") as f:
                 features = pickle.load(f)
-            
+
             # Ensure it's a list
             if not isinstance(features, list):
-                features = list(features) if hasattr(features, '__iter__') else []
-            
+                features = list(features) if hasattr(features, "__iter__") else []
+
             # Update classifier with extracted features
             classifier.required_features = features
             db.commit()
@@ -351,8 +350,8 @@ class ClassifierService:
     ) -> Classifier:
         """
         Update a classifier - Basic info only (same as create).
-        
-        Note: 
+
+        Note:
         - disease_id and modality cannot be updated for data integrity.
         - Use /tabular-metadata or /image-metadata endpoints to update metadata.
         """
@@ -397,17 +396,19 @@ class ClassifierService:
         db: Session,
         classifier_id: int,
         model_file: UploadFile,
+        config_file: UploadFile,
     ) -> Dict[str, str]:
         """
-        Upload single model file for image classifier - Step 2 (Image).
+        Upload model file and config.json for image classifier - Step 2 (Image).
 
         Args:
             db: Database session
             classifier_id: Classifier ID
             model_file: Model file (.h5, .pt, .pth, .onnx, .keras)
+            config_file: config.json file with model configuration
 
         Returns:
-            Dict with saved file path
+            Dict with saved file paths
 
         Raises:
             HTTPException: If classifier not found or file save fails
@@ -420,25 +421,28 @@ class ClassifierService:
         if classifier.modality == ModalityType.TABULAR:
             raise HTTPException(
                 status_code=400,
-                detail="This endpoint is for image models only. Use /upload-model-files for tabular models."
+                detail="This endpoint is for image models only. Use /upload-model-files for tabular models.",
             )
 
         disease = classifier.disease
         if not disease:
             raise HTTPException(status_code=404, detail="Associated disease not found")
 
-        # Validate file extension
-        valid_extensions = ['.h5', '.pt', '.pth', '.onnx', '.keras']
-        file_ext = model_file.filename[model_file.filename.rfind('.'):].lower()
+        # Validate model file extension
+        valid_extensions = [".h5", ".pt", ".pth", ".onnx", ".keras"]
+        file_ext = model_file.filename[model_file.filename.rfind(".") :].lower()
         if file_ext not in valid_extensions:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid file type. Must be one of: {', '.join(valid_extensions)}"
+                detail=f"Invalid file type. Must be one of: {', '.join(valid_extensions)}",
             )
 
         try:
-            # Save single model file
-            files = {f"model{file_ext}": model_file.file}
+            # Save both model file and config.json
+            files = {
+                f"model{file_ext}": model_file.file,
+                "config.json": config_file.file,
+            }
             saved_paths = StorageService.save_model_files(
                 disease.storage_path, classifier.model_path, files
             )
@@ -449,14 +453,14 @@ class ClassifierService:
             db.refresh(classifier)
 
             logger.info(
-                f"✅ Uploaded image model file and activated classifier: {classifier.name} (ID: {classifier.id})"
+                f"✅ Uploaded image model and config files, activated classifier: {classifier.name} (ID: {classifier.id})"
             )
             return saved_paths
 
         except Exception as e:
-            logger.error(f"❌ Failed to upload image model file: {str(e)}")
+            logger.error(f"❌ Failed to upload image model files: {str(e)}")
             raise HTTPException(
-                status_code=500, detail=f"Failed to upload image model file: {str(e)}"
+                status_code=500, detail=f"Failed to upload image model files: {str(e)}"
             )
 
     @staticmethod
@@ -486,8 +490,7 @@ class ClassifierService:
         # Validate modality
         if classifier.modality != ModalityType.TABULAR:
             raise HTTPException(
-                status_code=400,
-                detail="This endpoint is for tabular models only."
+                status_code=400, detail="This endpoint is for tabular models only."
             )
 
         try:
@@ -549,14 +552,13 @@ class ClassifierService:
         # Validate modality
         if classifier.modality == ModalityType.TABULAR:
             raise HTTPException(
-                status_code=400,
-                detail="This endpoint is for image models only."
+                status_code=400, detail="This endpoint is for image models only."
             )
 
         try:
             # Update metadata fields
-            if metadata.classifier_config is not None:
-                classifier.classifier_config = metadata.classifier_config
+            if metadata.example_image_url is not None:
+                classifier.example_image_url = metadata.example_image_url
             if metadata.accuracy is not None:
                 classifier.accuracy = metadata.accuracy
             if metadata.auc_roc is not None:

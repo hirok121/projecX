@@ -21,7 +21,6 @@ class ClassifierBase(BaseModel):
     model_type: Optional[str] = None
     required_features: Optional[List[str]] = None
     feature_metadata: Optional[dict] = None
-    classifier_config: Optional[dict] = None
     accuracy: Optional[float] = Field(None, ge=0, le=1)
     precision: Optional[float] = Field(None, ge=0, le=1)
     recall: Optional[float] = Field(None, ge=0, le=1)
@@ -52,7 +51,9 @@ class ClassifierCreate(BaseModel):
 class TabularMetadataUpdate(BaseModel):
     """Schema for updating tabular classifier metadata - Step 3."""
 
-    feature_metadata: Optional[dict] = Field(None, description="Metadata for each feature")
+    feature_metadata: Optional[dict] = Field(
+        None, description="Metadata for each feature"
+    )
     accuracy: Optional[float] = Field(None, ge=0, le=1)
     precision: Optional[float] = Field(None, ge=0, le=1)
     recall: Optional[float] = Field(None, ge=0, le=1)
@@ -64,19 +65,24 @@ class TabularMetadataUpdate(BaseModel):
 class ImageMetadataUpdate(BaseModel):
     """Schema for updating image classifier metadata - Step 3."""
 
-    classifier_config: Optional[dict] = Field(None, description="Model configuration (class_labels, input_shape)")
+    example_image_url: Optional[str] = Field(
+        None, max_length=1000, description="URL to an example/sample image"
+    )
     accuracy: Optional[float] = Field(None, ge=0, le=1)
+    precision: Optional[float] = Field(None, ge=0, le=1)
+    recall: Optional[float] = Field(None, ge=0, le=1)
+    f1_score: Optional[float] = Field(None, ge=0, le=1)
     auc_roc: Optional[float] = Field(None, ge=0, le=1)
     sensitivity: Optional[float] = Field(None, ge=0, le=1)
     specificity: Optional[float] = Field(None, ge=0, le=1)
-    training_date: Optional[datetime] = None
+    training_date: Optional[str] = None  # Accept as string, will be converted
     training_samples: Optional[int] = None
 
 
 class ClassifierUpdate(BaseModel):
     """
     Schema for updating a classifier - Basic info only (same as create).
-    
+
     Note: disease_id and modality cannot be updated.
     Use /tabular-metadata or /image-metadata endpoints to update metadata.
     """
@@ -119,7 +125,6 @@ class ClassifierResponse(ClassifierBase):
     model_path: str
     disease_name: Optional[str] = None
     feature_metadata: Optional[dict] = None
-    classifier_config: Optional[dict] = None
     blog_link: Optional[str] = Field(None, max_length=500)
     paper_link: Optional[str] = Field(None, max_length=500)
     training_date: Optional[datetime] = None

@@ -120,15 +120,17 @@ export const classifierAPI = {
   },
 
   /**
-   * Upload single model file for image classifier (admin only)
+   * Upload model file and config.json for image classifier (admin only)
    * @param {number} classifierId - Classifier ID
-   * @param {File} modelFile - Model file (.h5, .pt, .onnx, etc.)
+   * @param {File} modelFile - Model file (.h5, .keras, .pt, .pth, .onnx)
+   * @param {File} configFile - config.json file with model configuration
    * @returns {Promise<{message: string, saved_files: Object}>}
    */
-  uploadImageModel: async (classifierId, modelFile) => {
+  uploadImageModel: async (classifierId, modelFile, configFile) => {
     try {
       const formData = new FormData();
       formData.append("model_file", modelFile);
+      formData.append("config_file", configFile);
 
       const response = await api.post(
         `/classifiers/${classifierId}/upload-image-model`,
@@ -175,19 +177,59 @@ export const classifierAPI = {
    * Update image classifier metadata (admin only)
    * @param {number} classifierId - Classifier ID
    * @param {Object} metadata - Metadata to update
-   * @param {Object} metadata.classifier_config - Classifier configuration
-   * @param {number} metadata.accuracy - Accuracy
-   * @param {number} metadata.auc_roc - AUC-ROC
-   * @param {number} metadata.sensitivity - Sensitivity
-   * @param {number} metadata.specificity - Specificity
-   * @param {string} metadata.training_date - Training date
-   * @param {number} metadata.training_samples - Training samples
+   * @param {File} metadata.example_image - Optional example/sample image file
+   * @param {number} metadata.accuracy - Accuracy (0-1)
+   * @param {number} metadata.auc_roc - AUC-ROC (0-1)
+   * @param {number} metadata.sensitivity - Sensitivity (0-1)
+   * @param {number} metadata.specificity - Specificity (0-1)
+   * @param {number} metadata.training_samples - Training samples count
    */
   updateImageMetadata: async (classifierId, metadata) => {
     try {
+      const formData = new FormData();
+      
+      // Add example image if provided
+      if (metadata.example_image) {
+        formData.append("example_image", metadata.example_image);
+      }
+      
+      // Add other metadata fields (only if they have values)
+      if (metadata.accuracy !== null && metadata.accuracy !== undefined && metadata.accuracy !== "") {
+        formData.append("accuracy", metadata.accuracy);
+      }
+      if (metadata.precision !== null && metadata.precision !== undefined && metadata.precision !== "") {
+        formData.append("precision", metadata.precision);
+      }
+      if (metadata.recall !== null && metadata.recall !== undefined && metadata.recall !== "") {
+        formData.append("recall", metadata.recall);
+      }
+      if (metadata.f1_score !== null && metadata.f1_score !== undefined && metadata.f1_score !== "") {
+        formData.append("f1_score", metadata.f1_score);
+      }
+      if (metadata.auc_roc !== null && metadata.auc_roc !== undefined && metadata.auc_roc !== "") {
+        formData.append("auc_roc", metadata.auc_roc);
+      }
+      if (metadata.sensitivity !== null && metadata.sensitivity !== undefined && metadata.sensitivity !== "") {
+        formData.append("sensitivity", metadata.sensitivity);
+      }
+      if (metadata.specificity !== null && metadata.specificity !== undefined && metadata.specificity !== "") {
+        formData.append("specificity", metadata.specificity);
+      }
+      if (metadata.training_date !== null && metadata.training_date !== undefined && metadata.training_date !== "") {
+        formData.append("training_date", metadata.training_date);
+      }
+      if (metadata.training_samples !== null && metadata.training_samples !== undefined && metadata.training_samples !== "") {
+        formData.append("training_samples", metadata.training_samples);
+      }
+
       const response = await api.put(
         `/classifiers/${classifierId}/image-metadata`,
-        metadata
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
       );
       return response.data;
     } catch (error) {

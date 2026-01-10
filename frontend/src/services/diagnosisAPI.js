@@ -22,6 +22,21 @@ export const diagnosisAPI = {
     }
   },
 
+  // Create prediction with image file (for image-based classifiers)
+  predictWithImage: async (formData) => {
+    try {
+      const response = await api.post("/diagnosis/", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      return response.data;
+    } catch (error) {
+      logger.error("Error creating image prediction:", error);
+      throw error;
+    }
+  },
+
   // Get diagnosis by ID
   getDiagnosis: async (diagnosisId) => {
     try {

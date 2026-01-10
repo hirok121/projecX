@@ -17,7 +17,7 @@ import ClassifierInfoCard from "../../components/diagnosis/ClassifierInfoCard";
 import PatientInfoSection from "../../components/diagnosis/PatientInfoSection";
 import ClinicalDataSection from "../../components/diagnosis/ClinicalDataSection";
 import DiagnosisResultDialog from "../../components/diagnosis/DiagnosisResultDialog";
-import Footer from "../../components/landingPageComponents/Footer.jsx"
+import Footer from "../../components/landingPageComponents/Footer.jsx";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import logger from "../../utils/logger";
 
@@ -34,7 +34,7 @@ function PredictionForm() {
   const [featureMetadata, setFeatureMetadata] = useState({});
   const [classifierData, setClassifierData] = useState(null);
   const [fetchingFeatures, setFetchingFeatures] = useState(true);
-  
+
   // Patient information
   const [patientName, setPatientName] = useState("");
   const [patientAge, setPatientAge] = useState("");
@@ -58,7 +58,7 @@ function PredictionForm() {
         // Fetch the full classifier data
         const classifier = await classifierAPI.getClassifier(selectedModel.id);
         setClassifierData(classifier);
-        
+
         if (
           classifier.required_features &&
           Array.isArray(classifier.required_features)
@@ -108,10 +108,29 @@ function PredictionForm() {
           setDialogOpen(true);
         }
       } else {
-        // For image modalities - not yet implemented
-        setError("Image-based diagnosis is not yet implemented");
-        setLoading(false);
-        return;
+        // For image modalities - send FormData
+        const formData = new FormData();
+        formData.append("classifier_id", classifierId);
+
+        if (patientName) formData.append("name", patientName);
+        if (patientAge) formData.append("age", patientAge);
+        if (patientSex) formData.append("sex", patientSex);
+
+        if (imageFile) {
+          formData.append("input_file", imageFile);
+        } else {
+          setError("Please upload an image file");
+          setLoading(false);
+          return;
+        }
+
+        const response = await diagnosisAPI.predictWithImage(formData);
+
+        // Show dialog with response
+        if (response && response.id) {
+          setDiagnosisResponse(response);
+          setDialogOpen(true);
+        }
       }
     } catch (err) {
       logger.error("Prediction failed:", err);
@@ -149,7 +168,9 @@ function PredictionForm() {
   };
 
   const getFilledFieldsCount = () => {
-    return requiredFeatures.filter((field) => inputData[field] && inputData[field] !== "").length;
+    return requiredFeatures.filter(
+      (field) => inputData[field] && inputData[field] !== ""
+    ).length;
   };
 
   const getFilledPercentage = () => {
@@ -235,76 +256,87 @@ function PredictionForm() {
 
         {/* Main Form Area */}
         <Paper sx={{ p: 3, borderRadius: 2 }}>
-              {fetchingFeatures ? (
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    minHeight: 200,
-                  }}
-                >
-                  <CircularProgress />
-                </Box>
-              ) : modality === "tabular" ? (
-                <Box>
-                  <PatientInfoSection
-                    patientName={patientName}
-                    setPatientName={setPatientName}
-                    patientAge={patientAge}
-                    setPatientAge={setPatientAge}
-                    patientSex={patientSex}
-                    setPatientSex={setPatientSex}
-                  />
+          {fetchingFeatures ? (
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                minHeight: 200,
+              }}
+            >
+              <CircularProgress />
+            </Box>
+          ) : modality === "tabular" ? (
+            <Box>
+              <PatientInfoSection
+                patientName={patientName}
+                setPatientName={setPatientName}
+                patientAge={patientAge}
+                setPatientAge={setPatientAge}
+                patientSex={patientSex}
+                setPatientSex={setPatientSex}
+              />
 
-                  <ClinicalDataSection
-                    requiredFeatures={requiredFeatures}
-                    featureMetadata={featureMetadata}
-                    inputData={inputData}
-                    handleFieldChange={handleFieldChange}
-                    getFilledFieldsCount={getFilledFieldsCount}
-                    getFilledPercentage={getFilledPercentage}
-                  />
-                </Box>
-              ) : (
+              <ClinicalDataSection
+                requiredFeatures={requiredFeatures}
+                featureMetadata={featureMetadata}
+                inputData={inputData}
+                handleFieldChange={handleFieldChange}
+                getFilledFieldsCount={getFilledFieldsCount}
+                getFilledPercentage={getFilledPercentage}
+              />
+            </Box>
+          ) : (
+            <Box>
+              {/* Patient Info for Image Modalities */}
+              <PatientInfoSection
+                patientName={patientName}
+                setPatientName={setPatientName}
+                patientAge={patientAge}
+                setPatientAge={setPatientAge}
+                patientSex={patientSex}
+                setPatientSex={setPatientSex}
+              />
+
+              {/* Image Upload */}
+              <Box sx={{ mt: 3 }}>
                 <ImageUploadForm
                   modality={modality}
                   imageFile={imageFile}
                   onChange={setImageFile}
                 />
-              )}
-
-              {/* Submit Button */}
-              <Box sx={{ mt: 4, display: "flex", gap: 2 }}>
-                <Button
-                  variant="outlined"
-                  onClick={handleBack}
-                  disabled={loading}
-                >
-                  Back
-                </Button>
-                <Button
-                  variant="contained"
-                  onClick={handleSubmit}
-                  disabled={loading || !isFormValid() || fetchingFeatures}
-                  size="large"
-                  fullWidth
-                  sx={{
-                    backgroundColor: "#10B981",
-                    "&:hover": { backgroundColor: "#059669" },
-                  }}
-                >
-                  {loading ? (
-                    <>
-                      <CircularProgress size={24} sx={{ mr: 1 }} />
-                      Running Prediction...
-                    </>
-                  ) : (
-                    "Run Prediction"
-                  )}
-                </Button>
               </Box>
-            </Paper>
+            </Box>
+          )}
+
+          {/* Submit Button */}
+          <Box sx={{ mt: 4, display: "flex", gap: 2 }}>
+            <Button variant="outlined" onClick={handleBack} disabled={loading}>
+              Back
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleSubmit}
+              disabled={loading || !isFormValid() || fetchingFeatures}
+              size="large"
+              fullWidth
+              sx={{
+                backgroundColor: "#10B981",
+                "&:hover": { backgroundColor: "#059669" },
+              }}
+            >
+              {loading ? (
+                <>
+                  <CircularProgress size={24} sx={{ mr: 1 }} />
+                  Running Prediction...
+                </>
+              ) : (
+                "Run Prediction"
+              )}
+            </Button>
+          </Box>
+        </Paper>
       </Container>
 
       {/* Result Dialog */}
@@ -314,7 +346,7 @@ function PredictionForm() {
         onGoHome={handleGoHome}
         onNewDiagnosis={handleNewDiagnosis}
       />
-      <Footer/>
+      <Footer />
     </Box>
   );
 }

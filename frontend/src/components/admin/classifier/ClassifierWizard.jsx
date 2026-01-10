@@ -22,6 +22,8 @@ function ClassifierWizard({
   loading,
 }) {
   const [imageModelFile, setImageModelFile] = useState(null);
+  const [configFile, setConfigFile] = useState(null);
+  const [exampleImage, setExampleImage] = useState(null);
   const [extractedFeatures, setExtractedFeatures] = useState([]);
   const [activeStep, setActiveStep] = useState(0);
   const [formData, setFormData] = useState({
@@ -170,6 +172,8 @@ function ClassifierWizard({
       class_file: null,
     });
     setImageModelFile(null);
+    setConfigFile(null);
+    setExampleImage(null);
     setExtractedFeatures([]);
 
     // Reset to first step
@@ -193,7 +197,7 @@ function ClassifierWizard({
     try {
       setSubmitLoading(true);
       const { classifierAPI } = await import("../../../services/classifierAPI");
-      
+
       // Step 1: Create or update basic classifier info
       const basicData = {
         name: formData.name,
@@ -207,9 +211,9 @@ function ClassifierWizard({
         blog_link: formData.blog_link,
         paper_link: formData.paper_link,
       };
-      
+
       let classifierId;
-      
+
       if (isEditMode) {
         // Update existing classifier
         classifierId = classifier.id;
@@ -219,26 +223,33 @@ function ClassifierWizard({
         const newClassifier = await classifierAPI.createClassifier(basicData);
         classifierId = newClassifier.id;
       }
-      
+
       // Step 2: Upload model files (only if files are selected)
       if (isTabular) {
-        const allFilesSelected = Object.values(modelFiles).every(file => file !== null);
+        const allFilesSelected = Object.values(modelFiles).every(
+          (file) => file !== null
+        );
         if (allFilesSelected) {
           await classifierAPI.uploadModelFiles(classifierId, modelFiles);
         }
       } else {
-        if (imageModelFile) {
-          await classifierAPI.uploadImageModel(classifierId, imageModelFile);
+        // For image classifiers, upload both model and config files
+        if (imageModelFile && configFile) {
+          await classifierAPI.uploadImageModel(
+            classifierId,
+            imageModelFile,
+            configFile
+          );
         }
       }
-      
-      // Step 3: Update metadata
+
+      // Step 3: Update metadata (including example image for image classifiers)
       if (isTabular) {
         await classifierAPI.updateTabularMetadata(classifierId, metadata);
       } else {
         await classifierAPI.updateImageMetadata(classifierId, metadata);
       }
-      
+
       // Clear file selections after successful submission
       setModelFiles({
         features_file: null,
@@ -248,11 +259,13 @@ function ClassifierWizard({
         class_file: null,
       });
       setImageModelFile(null);
+      setConfigFile(null);
+      setExampleImage(null);
       setExtractedFeatures([]);
-      
+
       // Reload classifiers list
       await onSubmit();
-      
+
       // Close wizard
       onClose();
     } catch (error) {
@@ -298,7 +311,9 @@ function ClassifierWizard({
           return (
             <ImageFileUploadStep
               imageModelFile={imageModelFile}
+              configFile={configFile}
               onFileChange={setImageModelFile}
+              onConfigChange={setConfigFile}
               onNext={handleNext}
               onBack={handleBack}
               onCancel={handleCancel}
@@ -324,7 +339,9 @@ function ClassifierWizard({
           return (
             <ImageMetadataStep
               formData={formData}
+              exampleImage={exampleImage}
               onChange={handleFormChange}
+              onExampleImageChange={setExampleImage}
               onSubmit={handleFinalSubmit}
               onBack={handleBack}
               onCancel={handleCancel}

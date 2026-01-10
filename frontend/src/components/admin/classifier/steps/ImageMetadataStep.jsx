@@ -4,66 +4,45 @@ import {
   Typography,
   CircularProgress,
   Alert,
-  TextField,
   Paper,
-  Chip,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
 } from "@mui/material";
-import { Add, Close } from "@mui/icons-material";
+import { CloudUpload, CheckCircle } from "@mui/icons-material";
 import { useState } from "react";
 import AccuracyMetricsForm from "../components/AccuracyMetricsForm";
 
 function ImageMetadataStep({
   formData,
+  exampleImage,
   onChange,
+  onExampleImageChange,
   onSubmit,
   onBack,
   onCancel,
   loading,
   isEditMode,
 }) {
-  const [newLabel, setNewLabel] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
-  const classLabels = formData.classifier_config?.class_labels || [];
-
-  const handleAddLabel = () => {
-    if (newLabel.trim()) {
-      onChange({
-        classifier_config: {
-          ...formData.classifier_config,
-          class_labels: [...classLabels, newLabel.trim()],
-        },
-      });
-      setNewLabel("");
-    }
-  };
-
-  const handleRemoveLabel = (index) => {
-    const updated = classLabels.filter((_, i) => i !== index);
-    onChange({
-      classifier_config: {
-        ...formData.classifier_config,
-        class_labels: updated,
-      },
-    });
-  };
-
-  const handleInputShapeChange = (value) => {
-    onChange({
-      classifier_config: {
-        ...formData.classifier_config,
-        input_shape: value,
-      },
-    });
-  };
-
   const handleMetricsChange = (metrics) => {
     onChange(metrics);
+  };
+
+  const handleExampleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file is an image
+      if (!file.type.startsWith("image/")) {
+        setSubmitError("Please upload a valid image file.");
+        return;
+      }
+      setSubmitError("");
+      onExampleImageChange(file);
+    }
   };
 
   const handleSubmitClick = () => {
@@ -72,14 +51,16 @@ function ImageMetadataStep({
 
   const handleConfirmSubmit = async () => {
     setConfirmDialogOpen(false);
-    
+
     try {
       setSubmitError("");
-      
+
       // Prepare metadata
       const metadata = {
-        classifier_config: formData.classifier_config || {},
         accuracy: formData.accuracy ? parseFloat(formData.accuracy) : null,
+        precision: formData.precision ? parseFloat(formData.precision) : null,
+        recall: formData.recall ? parseFloat(formData.recall) : null,
+        f1_score: formData.f1_score ? parseFloat(formData.f1_score) : null,
         auc_roc: formData.auc_roc ? parseFloat(formData.auc_roc) : null,
         sensitivity: formData.sensitivity
           ? parseFloat(formData.sensitivity)
@@ -91,36 +72,55 @@ function ImageMetadataStep({
         training_samples: formData.training_samples
           ? parseInt(formData.training_samples)
           : null,
+        example_image: exampleImage, // Include the example image file
       };
-      
+
       // Call parent submit with metadata
       await onSubmit(metadata, false); // false = not tabular (image)
     } catch (error) {
-      setSubmitError(
-        error.response?.data?.detail ||
-          error.message ||
-          "Failed to save metadata. Please try again."
-      );
+      // Handle validation errors (422) which return an array of error objects
+      let errorMessage = "Failed to save metadata. Please try again.";
+
+      if (error.response?.data?.detail) {
+        const detail = error.response.data.detail;
+        if (Array.isArray(detail)) {
+          // FastAPI validation errors - format them nicely
+          errorMessage = detail
+            .map((err) => `${err.loc?.join(".") || "Field"}: ${err.msg}`)
+            .join(", ");
+        } else if (typeof detail === "string") {
+          errorMessage = detail;
+        }
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      setSubmitError(errorMessage);
     }
   };
 
   return (
     <Box>
       <Typography variant="h6" sx={{ mb: 2, color: "#2C3E50" }}>
-        Model Configuration & Performance Metrics
+        Example Image & Performance Metrics
       </Typography>
 
       <Typography variant="body2" sx={{ mb: 3, color: "#6B7280" }}>
-        Configure your image model settings and provide performance metrics.
+        Upload an example image and provide performance metrics for your
+        classifier.
       </Typography>
 
       {submitError && (
-        <Alert severity="error" sx={{ mb: 3 }} onClose={() => setSubmitError("")}>
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          onClose={() => setSubmitError("")}
+        >
           {submitError}
         </Alert>
       )}
 
-      {/* Model Configuration Section */}
+      {/* Example Image Upload Section */}
       <Paper
         elevation={0}
         sx={{
@@ -131,92 +131,95 @@ function ImageMetadataStep({
           borderRadius: 2,
         }}
       >
-        <Typography variant="h6" sx={{ mb: 3, color: "#2C3E50" }}>
-          Model Configuration
+        <Typography variant="h6" sx={{ mb: 2, color: "#2C3E50" }}>
+          Example Image (Optional)
         </Typography>
 
-        {/* Class Labels */}
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="subtitle2" sx={{ mb: 2, color: "#2C3E50" }}>
-            Class Labels
-          </Typography>
-          <Typography variant="caption" sx={{ mb: 2, display: "block", color: "#6B7280" }}>
-            Add the class labels that your model predicts
-          </Typography>
+        <Typography variant="body2" sx={{ mb: 3, color: "#6B7280" }}>
+          Upload a representative example image that shows what kind of input
+          your model expects. This will be displayed to users on the prediction
+          page.
+        </Typography>
 
-          <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap" }}>
-            {classLabels.map((label, index) => (
-              <Chip
-                key={index}
-                label={label}
-                onDelete={() => handleRemoveLabel(index)}
-                deleteIcon={<Close />}
-                sx={{
-                  backgroundColor: "#10B981",
-                  color: "white",
-                  "& .MuiChip-deleteIcon": {
-                    color: "white",
-                    "&:hover": { color: "#F3F4F6" },
-                  },
-                }}
-              />
-            ))}
-          </Box>
-
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <TextField
-              fullWidth
-              size="small"
-              placeholder="e.g., Normal, Pneumonia, COVID-19"
-              value={newLabel}
-              onChange={(e) => setNewLabel(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddLabel();
-                }
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  backgroundColor: "white",
-                  "&.Mui-focused fieldset": { borderColor: "#10B981" },
-                },
-              }}
-            />
+        <Box
+          sx={{
+            border: "2px dashed #10B981",
+            borderRadius: 2,
+            p: 4,
+            backgroundColor: "#ECFDF5",
+            textAlign: "center",
+          }}
+        >
+          <input
+            accept="image/*"
+            style={{ display: "none" }}
+            id="example-image-upload"
+            type="file"
+            onChange={handleExampleImageChange}
+          />
+          <label htmlFor="example-image-upload">
             <Button
-              variant="contained"
-              onClick={handleAddLabel}
-              disabled={!newLabel.trim()}
+              variant="outlined"
+              component="span"
+              startIcon={
+                exampleImage ? (
+                  <CheckCircle sx={{ color: "#10B981" }} />
+                ) : (
+                  <CloudUpload />
+                )
+              }
               sx={{
-                backgroundColor: "#10B981",
-                "&:hover": { backgroundColor: "#059669" },
-                minWidth: "100px",
+                borderColor: exampleImage ? "#10B981" : "#D1D5DB",
+                color: exampleImage ? "#10B981" : "#6B7280",
+                backgroundColor: exampleImage ? "#ECFDF5" : "white",
+                "&:hover": {
+                  borderColor: "#10B981",
+                  backgroundColor: "#ECFDF5",
+                },
+                px: 4,
+                py: 2,
+                fontSize: "1rem",
               }}
             >
-              <Add sx={{ mr: 0.5 }} /> Add
+              {exampleImage ? "Change Example Image" : "Upload Example Image"}
             </Button>
-          </Box>
-        </Box>
+          </label>
 
-        {/* Input Shape */}
-        <Box>
-          <Typography variant="subtitle2" sx={{ mb: 2, color: "#2C3E50" }}>
-            Input Shape (Optional)
-          </Typography>
-          <TextField
-            fullWidth
-            placeholder="e.g., 224,224,3 or [224, 224, 3]"
-            value={formData.classifier_config?.input_shape || ""}
-            onChange={(e) => handleInputShapeChange(e.target.value)}
-            helperText="Enter the expected input dimensions for your model"
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                backgroundColor: "white",
-                "&.Mui-focused fieldset": { borderColor: "#10B981" },
-              },
-              "& .MuiInputLabel-root.Mui-focused": { color: "#10B981" },
-            }}
-          />
+          {exampleImage && (
+            <Box sx={{ mt: 3 }}>
+              <Typography
+                variant="body2"
+                sx={{ color: "#10B981", fontWeight: 500 }}
+              >
+                ✓ Image Selected
+              </Typography>
+              <Typography variant="caption" sx={{ color: "#6B7280" }}>
+                {exampleImage.name} ({(exampleImage.size / 1024).toFixed(2)} KB)
+              </Typography>
+
+              {/* Preview */}
+              <Box sx={{ mt: 2, maxWidth: 300, mx: "auto" }}>
+                <img
+                  src={URL.createObjectURL(exampleImage)}
+                  alt="Preview"
+                  style={{
+                    width: "100%",
+                    borderRadius: "8px",
+                    border: "2px solid #10B981",
+                  }}
+                />
+              </Box>
+            </Box>
+          )}
+
+          {!exampleImage && (
+            <Typography
+              variant="caption"
+              sx={{ display: "block", mt: 2, color: "#6B7280" }}
+            >
+              Accepted formats: JPG, PNG, GIF, etc.
+            </Typography>
+          )}
         </Box>
       </Paper>
 
@@ -242,39 +245,39 @@ function ImageMetadataStep({
       {/* Summary */}
       <Alert severity="info" sx={{ mb: 3 }}>
         <Typography variant="body2">
-          <strong>Note:</strong> Model configuration and metrics are optional but
-          recommended for better documentation and reproducibility.
+          <strong>Note:</strong> Example image and metrics are optional but
+          recommended for better user experience and documentation.
         </Typography>
       </Alert>
 
       <Box sx={{ display: "flex", justifyContent: "space-between", mt: 4 }}>
         <Box sx={{ display: "flex", gap: 2 }}>
-          <Button 
+          <Button
             onClick={onBack}
             disabled={loading}
             variant="outlined"
-            sx={{ 
+            sx={{
               color: "#6B7280",
               borderColor: "#D1D5DB",
               "&:hover": {
                 borderColor: "#9CA3AF",
-                backgroundColor: "#F9FAFB"
-              }
+                backgroundColor: "#F9FAFB",
+              },
             }}
           >
             Back
           </Button>
-          <Button 
-            onClick={onCancel} 
+          <Button
+            onClick={onCancel}
             disabled={loading}
             variant="outlined"
-            sx={{ 
+            sx={{
               color: "#6B7280",
               borderColor: "#D1D5DB",
               "&:hover": {
                 borderColor: "#9CA3AF",
-                backgroundColor: "#F9FAFB"
-              }
+                backgroundColor: "#F9FAFB",
+              },
             }}
           >
             Cancel

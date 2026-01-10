@@ -35,12 +35,20 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
       }}
     >
       {/* Header Row */}
-      <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", mb: 1.5, gap: 2 }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          mb: 1.5,
+          gap: 2,
+        }}
+      >
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
             variant="h4"
-            sx={{ 
-              fontWeight: 700, 
+            sx={{
+              fontWeight: 700,
               color: "#10B981",
               fontSize: "1.75rem",
               lineHeight: 1.3,
@@ -54,7 +62,7 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
             {classifierData.name}
           </Typography>
         </Box>
-        
+
         {/* Action Buttons */}
         {(classifierData.blog_link || classifierData.paper_link) && (
           <Box sx={{ display: "flex", gap: 1, flexShrink: 0 }}>
@@ -108,8 +116,8 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
       {classifierData.title && (
         <Typography
           variant="h5"
-          sx={{ 
-            color: "#374151", 
+          sx={{
+            color: "#374151",
             fontWeight: 700,
             fontSize: "1.25rem",
             lineHeight: 1.4,
@@ -127,10 +135,10 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
 
       {/* Description - 2 lines max */}
       {classifierData.description && (
-        <Typography 
-          variant="body2" 
-          color="text.secondary" 
-          sx={{ 
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{
             mb: 1,
             lineHeight: 1.5,
             overflow: "hidden",
@@ -146,8 +154,8 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
 
       {/* Authors - Highlighted */}
       {classifierData.authors && (
-        <Box 
-          sx={{ 
+        <Box
+          sx={{
             display: "inline-block",
             backgroundColor: "#FEF3C7",
             border: "1px solid #FCD34D",
@@ -157,10 +165,10 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
             mb: 2,
           }}
         >
-          <Typography 
-            variant="body2" 
-            sx={{ 
-              color: "#92400E", 
+          <Typography
+            variant="body2"
+            sx={{
+              color: "#92400E",
               fontWeight: 600,
               fontStyle: "italic",
             }}
@@ -172,8 +180,57 @@ function ClassifierInfoCard({ classifierData, disease, modality }) {
 
       <Divider sx={{ mb: 2 }} />
 
+      {/* Example Image for Image-based Classifiers */}
+      {classifierData.example_image_url &&
+        modality &&
+        modality.toLowerCase() !== "tabular" && (
+          <Box sx={{ mb: 2 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{ fontWeight: 600, color: "#374151", mb: 1 }}
+            >
+              Example Input Image
+            </Typography>
+            <Box
+              sx={{
+                width: "100%",
+                maxWidth: 400,
+                borderRadius: 2,
+                overflow: "hidden",
+                border: "2px solid #10B981",
+                boxShadow: 2,
+              }}
+            >
+              <img
+                src={classifierData.example_image_url}
+                alt="Example input for this classifier"
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  display: "block",
+                }}
+                onError={(e) => {
+                  e.target.style.display = "none";
+                }}
+              />
+            </Box>
+            <Typography
+              variant="caption"
+              sx={{ color: "#6B7280", mt: 1, display: "block" }}
+            >
+              Sample image showing the expected input format
+            </Typography>
+          </Box>
+        )}
+
       {/* Model Details and Performance Metrics */}
-      <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 2 }}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: { xs: "column", md: "row" },
+          gap: 2,
+        }}
+      >
         {/* Model Details */}
         <Box sx={{ flex: "0 0 auto", width: { xs: "100%", md: "35%" } }}>
           <Typography
@@ -391,6 +448,7 @@ ClassifierInfoCard.propTypes = {
     authors: PropTypes.string,
     blog_link: PropTypes.string,
     paper_link: PropTypes.string,
+    example_image_url: PropTypes.string,
     model_type: PropTypes.string,
     version: PropTypes.string,
     accuracy: PropTypes.number,
