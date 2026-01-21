@@ -88,7 +88,7 @@ class DiseaseService:
     ) -> List[Disease]:
         """
         Get list of diseases with filters.
-        
+
         Args:
             is_active: None = all diseases, True = active only, False = inactive only
         """
@@ -100,7 +100,7 @@ class DiseaseService:
         if category:
             query = query.filter(Disease.category == category)
 
-        return query.offset(skip).limit(limit).all()
+        return query.order_by(Disease.name).offset(skip).limit(limit).all()
 
     @staticmethod
     def update_disease(

@@ -90,32 +90,21 @@ function PredictionForm() {
       // Use the selected classifier
       const classifierId = selectedModel.id;
 
+      // Always use FormData to match backend expectations
+      const formData = new FormData();
+      formData.append("classifier_id", classifierId);
+
+      if (patientName) formData.append("name", patientName);
+      if (patientAge) formData.append("age", patientAge);
+      if (patientSex) formData.append("sex", patientSex);
+
       if (modality === "tabular") {
-        // For tabular data, send as JSON
-        const diagnosisData = {
-          classifier_id: classifierId,
-          name: patientName || null,
-          age: patientAge ? parseInt(patientAge) : null,
-          sex: patientSex || null,
-          input_data: inputData,
-        };
-
-        const response = await diagnosisAPI.predict(diagnosisData);
-
-        // Show dialog with response
-        if (response && response.id) {
-          setDiagnosisResponse(response);
-          setDialogOpen(true);
+        // For tabular data, send as JSON string
+        if (inputData) {
+          formData.append("input_data", JSON.stringify(inputData));
         }
       } else {
-        // For image modalities - send FormData
-        const formData = new FormData();
-        formData.append("classifier_id", classifierId);
-
-        if (patientName) formData.append("name", patientName);
-        if (patientAge) formData.append("age", patientAge);
-        if (patientSex) formData.append("sex", patientSex);
-
+        // For image modalities - include image file
         if (imageFile) {
           formData.append("input_file", imageFile);
         } else {
@@ -123,14 +112,14 @@ function PredictionForm() {
           setLoading(false);
           return;
         }
+      }
 
-        const response = await diagnosisAPI.predictWithImage(formData);
+      const response = await diagnosisAPI.predictWithImage(formData);
 
-        // Show dialog with response
-        if (response && response.id) {
-          setDiagnosisResponse(response);
-          setDialogOpen(true);
-        }
+      // Show dialog with response
+      if (response && response.id) {
+        setDiagnosisResponse(response);
+        setDialogOpen(true);
       }
     } catch (err) {
       logger.error("Prediction failed:", err);
