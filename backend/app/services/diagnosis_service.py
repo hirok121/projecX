@@ -14,8 +14,7 @@ from app.models.classifier import Classifier, ModalityType
 from app.models.notification import NotificationType
 from app.services.notification_service import NotificationService
 from app.services.email_service import EmailService
-from app.engines.gentabengine import load_model
-from app.engines.genimgengine import load_model as load_image_model
+from app.engines.model_cache import tabular_models, image_models
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -213,7 +212,7 @@ class DiagnosisService:
                 raise FileNotFoundError(f"Model directory not found: {model_dir}")
 
             # Load model and predict
-            predictor = load_model(str(model_dir), classifier_name)
+            predictor = tabular_models.get(str(model_dir), classifier_name)
             result = predictor.predict(input_data)
 
             # Add timing information
@@ -295,7 +294,7 @@ class DiagnosisService:
             )
 
             # Load model and predict
-            predictor = load_image_model(str(model_dir), classifier_name)
+            predictor = image_models.get(str(model_dir), classifier_name)
             result = predictor.predict(image_path)
 
             # Add timing information

@@ -159,7 +159,7 @@ function CreateBlog() {
   return (
     <>
       <NavBar />
-      <Box sx={{ bgcolor: "#F9FAFB", minHeight: "100vh", py: 4 }}>
+      <Box sx={{ bgcolor: "#F5F8F8", minHeight: "100vh", py: 4 }}>
         <Container maxWidth="lg">
           {/* Header */}
           <Box sx={{ mb: 4 }}>
@@ -167,10 +167,10 @@ function CreateBlog() {
               startIcon={<ArrowBack />}
               onClick={() => navigate("/blogs")}
               sx={{
-                color: "#10B981",
+                color: "#0E6B66",
                 fontWeight: 600,
                 mb: 2,
-                "&:hover": { bgcolor: "#ECFDF5" },
+                "&:hover": { bgcolor: "#E6F2F0" },
               }}
             >
               Back to Blogs
@@ -185,7 +185,7 @@ function CreateBlog() {
             >
               Create New Blog Post
             </Typography>
-            <Typography variant="body1" sx={{ color: "#666666" }}>
+            <Typography variant="body1" sx={{ color: "#4A5E5C" }}>
               Share your insights and knowledge with the community
             </Typography>
           </Box>
@@ -229,14 +229,14 @@ function CreateBlog() {
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     "&:hover fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                     "&.Mui-focused fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                   },
                   "& .MuiInputLabel-root.Mui-focused": {
-                    color: "#10B981",
+                    color: "#0E6B66",
                   },
                 }}
               />
@@ -254,14 +254,14 @@ function CreateBlog() {
                   sx={{
                     "& .MuiOutlinedInput-root": {
                       "&:hover fieldset": {
-                        borderColor: "#10B981",
+                        borderColor: "#0E6B66",
                       },
                       "&.Mui-focused fieldset": {
-                        borderColor: "#10B981",
+                        borderColor: "#0E6B66",
                       },
                     },
                     "& .MuiInputLabel-root.Mui-focused": {
-                      color: "#10B981",
+                      color: "#0E6B66",
                     },
                   }}
                 />
@@ -269,13 +269,13 @@ function CreateBlog() {
                   onClick={generateSlug}
                   variant="outlined"
                   sx={{
-                    color: "#10B981",
-                    borderColor: "#10B981",
+                    color: "#0E6B66",
+                    borderColor: "#0E6B66",
                     fontWeight: 600,
                     px: 3,
                     "&:hover": {
-                      borderColor: "#059669",
-                      bgcolor: "#ECFDF5",
+                      borderColor: "#0A5450",
+                      bgcolor: "#E6F2F0",
                     },
                   }}
                 >
@@ -297,14 +297,14 @@ function CreateBlog() {
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     "&:hover fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                     "&.Mui-focused fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                   },
                   "& .MuiInputLabel-root.Mui-focused": {
-                    color: "#10B981",
+                    color: "#0E6B66",
                   },
                 }}
               />
@@ -334,10 +334,10 @@ function CreateBlog() {
                     sx={{
                       "& .MuiOutlinedInput-root": {
                         "&:hover fieldset": {
-                          borderColor: "#10B981",
+                          borderColor: "#0E6B66",
                         },
                         "&.Mui-focused fieldset": {
-                          borderColor: "#10B981",
+                          borderColor: "#0E6B66",
                         },
                       },
                     }}
@@ -348,11 +348,11 @@ function CreateBlog() {
                     size="small"
                     startIcon={<Add />}
                     sx={{
-                      bgcolor: "#10B981",
+                      bgcolor: "#0E6B66",
                       fontWeight: 600,
                       px: 3,
                       "&:hover": {
-                        bgcolor: "#059669",
+                        bgcolor: "#0A5450",
                       },
                     }}
                   >
@@ -367,14 +367,14 @@ function CreateBlog() {
                       onDelete={() => handleRemoveTag(tag)}
                       size="small"
                       sx={{
-                        bgcolor: "#ECFDF5",
-                        color: "#10B981",
+                        bgcolor: "#E6F2F0",
+                        color: "#0E6B66",
                         fontWeight: 600,
-                        border: "1px solid #D1FAE5",
+                        border: "1px solid #CFE6E3",
                         "& .MuiChip-deleteIcon": {
-                          color: "#10B981",
+                          color: "#0E6B66",
                           "&:hover": {
-                            color: "#059669",
+                            color: "#0A5450",
                           },
                         },
                       }}
@@ -397,12 +397,12 @@ function CreateBlog() {
                   component="label"
                   startIcon={<CloudUpload />}
                   sx={{
-                    color: "#10B981",
-                    borderColor: "#10B981",
+                    color: "#0E6B66",
+                    borderColor: "#0E6B66",
                     fontWeight: 600,
                     "&:hover": {
-                      borderColor: "#059669",
-                      bgcolor: "#ECFDF5",
+                      borderColor: "#0A5450",
+                      bgcolor: "#E6F2F0",
                     },
                   }}
                 >
@@ -438,10 +438,10 @@ function CreateBlog() {
                         position: "absolute",
                         top: -10,
                         right: -10,
-                        bgcolor: "#EF4444",
+                        bgcolor: "#B42318",
                         color: "white",
                         "&:hover": {
-                          bgcolor: "#DC2626",
+                          bgcolor: "#B42318",
                         },
                       }}
                       size="small"
@@ -460,11 +460,11 @@ function CreateBlog() {
                     onChange={handlePublishedToggle}
                     sx={{
                       "& .MuiSwitch-switchBase.Mui-checked": {
-                        color: "#10B981",
+                        color: "#0E6B66",
                       },
                       "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
                         {
-                          bgcolor: "#10B981",
+                          bgcolor: "#0E6B66",
                         },
                     }}
                   />
@@ -492,18 +492,18 @@ function CreateBlog() {
               value={activeTab}
               onChange={(e, v) => setActiveTab(v)}
               sx={{
-                borderBottom: "1px solid #E5E7EB",
+                borderBottom: "1px solid #D5DFDE",
                 "& .MuiTab-root": {
                   fontWeight: 600,
                   fontSize: "0.95rem",
                   textTransform: "none",
                   px: 4,
                   "&.Mui-selected": {
-                    color: "#10B981",
+                    color: "#0E6B66",
                   },
                 },
                 "& .MuiTabs-indicator": {
-                  bgcolor: "#10B981",
+                  bgcolor: "#0E6B66",
                   height: 3,
                 },
               }}
@@ -538,14 +538,14 @@ function CreateBlog() {
                     fontFamily: "monospace",
                     "& .MuiOutlinedInput-root": {
                       "&:hover fieldset": {
-                        borderColor: "#10B981",
+                        borderColor: "#0E6B66",
                       },
                       "&.Mui-focused fieldset": {
-                        borderColor: "#10B981",
+                        borderColor: "#0E6B66",
                       },
                     },
                     "& .MuiInputLabel-root.Mui-focused": {
-                      color: "#10B981",
+                      color: "#0E6B66",
                     },
                   }}
                 />
@@ -563,34 +563,34 @@ function CreateBlog() {
                       fontSize: "1.5rem",
                       mb: 1.5,
                       fontWeight: 700,
-                      color: "#10B981",
+                      color: "#0E6B66",
                     },
                     "& h3": {
                       fontSize: "1.25rem",
                       mb: 1,
                       fontWeight: 600,
-                      color: "#059669",
+                      color: "#0A5450",
                     },
                     "& p": {
                       mb: 2,
                       lineHeight: 1.8,
-                      color: "#374151",
+                      color: "#16302F",
                     },
-                    "& ul, & ol": { mb: 2, pl: 4, color: "#374151" },
+                    "& ul, & ol": { mb: 2, pl: 4, color: "#16302F" },
                     "& li": { mb: 1 },
                     "& code": {
-                      bgcolor: "#F3F4F6",
-                      color: "#10B981",
+                      bgcolor: "#EDF2F2",
+                      color: "#0E6B66",
                       px: 1,
                       py: 0.5,
                       borderRadius: 1,
                       fontFamily: "monospace",
                       fontSize: "0.9em",
-                      border: "1px solid #E5E7EB",
+                      border: "1px solid #D5DFDE",
                     },
                     "& pre": {
-                      bgcolor: "#1F2937",
-                      color: "#F9FAFB",
+                      bgcolor: "#16302F",
+                      color: "#F5F8F8",
                       p: 2.5,
                       borderRadius: 2,
                       overflow: "auto",
@@ -598,17 +598,17 @@ function CreateBlog() {
                     },
                     "& pre code": {
                       bgcolor: "transparent",
-                      color: "#10B981",
+                      color: "#0E6B66",
                       p: 0,
                       border: "none",
                     },
                     "& blockquote": {
-                      borderLeft: "4px solid #10B981",
-                      bgcolor: "#F9FAFB",
+                      borderLeft: "4px solid #0E6B66",
+                      bgcolor: "#F5F8F8",
                       pl: 3,
                       py: 1.5,
                       my: 3,
-                      color: "#374151",
+                      color: "#16302F",
                     },
                   }}
                 >
@@ -644,13 +644,13 @@ function CreateBlog() {
               onClick={() => navigate("/blogs")}
               disabled={loading}
               sx={{
-                color: "#666666",
-                borderColor: "#E5E7EB",
+                color: "#4A5E5C",
+                borderColor: "#D5DFDE",
                 fontWeight: 600,
                 px: 3,
                 "&:hover": {
-                  borderColor: "#666666",
-                  bgcolor: "#F3F4F6",
+                  borderColor: "#4A5E5C",
+                  bgcolor: "#EDF2F2",
                 },
               }}
             >
@@ -663,13 +663,13 @@ function CreateBlog() {
                 startIcon={<Visibility />}
                 disabled={loading}
                 sx={{
-                  color: "#10B981",
-                  borderColor: "#10B981",
+                  color: "#0E6B66",
+                  borderColor: "#0E6B66",
                   fontWeight: 600,
                   px: 3,
                   "&:hover": {
-                    borderColor: "#059669",
-                    bgcolor: "#ECFDF5",
+                    borderColor: "#0A5450",
+                    bgcolor: "#E6F2F0",
                   },
                 }}
               >
@@ -681,14 +681,14 @@ function CreateBlog() {
                 disabled={loading}
                 startIcon={loading ? <CircularProgress size={20} /> : <Save />}
                 sx={{
-                  bgcolor: "#10B981",
+                  bgcolor: "#0E6B66",
                   color: "white",
                   fontWeight: 600,
                   px: 4,
-                  boxShadow: "0 4px 6px -1px rgba(16, 185, 129, 0.3)",
+                  boxShadow: "0 4px 6px -1px rgba(14, 107, 102, 0.3)",
                   "&:hover": {
-                    bgcolor: "#059669",
-                    boxShadow: "0 10px 15px -3px rgba(16, 185, 129, 0.4)",
+                    bgcolor: "#0A5450",
+                    boxShadow: "0 10px 15px -3px rgba(14, 107, 102, 0.4)",
                   },
                 }}
               >
@@ -710,7 +710,7 @@ function CreateBlog() {
               },
             }}
           >
-            <DialogActions sx={{ p: 2, borderBottom: "1px solid #E5E7EB" }}>
+            <DialogActions sx={{ p: 2, borderBottom: "1px solid #D5DFDE" }}>
               <Typography
                 sx={{ flexGrow: 1, fontWeight: 700, color: "#000000", pl: 1 }}
               >
@@ -719,9 +719,9 @@ function CreateBlog() {
               <IconButton
                 onClick={() => setPreviewDialogOpen(false)}
                 sx={{
-                  color: "#666666",
+                  color: "#4A5E5C",
                   "&:hover": {
-                    bgcolor: "#F3F4F6",
+                    bgcolor: "#EDF2F2",
                   },
                 }}
               >

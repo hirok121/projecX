@@ -28,8 +28,8 @@ function LabResultsStep({ formData, handleChange }) {
   return (
     <Box sx={{ maxWidth: 800, mx: "auto" }}>
       <Box sx={{ display: "flex", alignItems: "center", mb: 4 }}>
-        <Biotech sx={{ color: "#2563EB", mr: 2, fontSize: "2rem" }} />
-        <Typography variant="h4" sx={{ fontWeight: 600, color: "#1E293B" }}>
+        <Biotech sx={{ color: "#0E6B66", mr: 2, fontSize: "2rem" }} />
+        <Typography variant="h4" sx={{ fontWeight: 600, color: "#16302F" }}>
           Required Lab Results
         </Typography>
         {FEATURES.ENABLE_DIAGNOSIS_DEBUG && (

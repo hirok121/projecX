@@ -63,8 +63,8 @@ function PatientInfoStep({ formData, handleChange }) {
   return (
     <Box sx={{ maxWidth: 600, mx: "auto" }}>
       <Box sx={{ display: "flex", alignItems: "center", mb: 4 }}>
-        <Person sx={{ color: "#2563EB", mr: 2, fontSize: "2rem" }} />
-        <Typography variant="h4" sx={{ fontWeight: 600, color: "#1E293B" }}>
+        <Person sx={{ color: "#0E6B66", mr: 2, fontSize: "2rem" }} />
+        <Typography variant="h4" sx={{ fontWeight: 600, color: "#16302F" }}>
           Patient Information
         </Typography>
         {FEATURES.ENABLE_DIAGNOSIS_DEBUG && (

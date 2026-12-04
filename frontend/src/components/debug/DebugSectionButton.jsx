@@ -65,13 +65,13 @@ function DebugSectionButton({
         onClick={handleDebugFillSection}
         size="small"
         sx={{
-          color: "#ff9800",
+          color: "#A15C07",
           borderColor: "rgba(255, 152, 0, 0.5)",
           backgroundColor: "rgba(255, 152, 0, 0.05)",
           mb: 2,
           "&:hover": {
             backgroundColor: "rgba(255, 152, 0, 0.1)",
-            borderColor: "#ff9800",
+            borderColor: "#A15C07",
             transform: "scale(1.02)",
           },
           transition: "all 0.2s ease",

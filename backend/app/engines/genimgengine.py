@@ -1,47 +1,172 @@
 """
-genimgengine.py -
 genimgengine -> General Image Engine
-General Purpose ML Model Predictor for Image Data
 
-This script provides a generalized approach to make predictions with any image ML model
-by providing a model directory path containing the model and config files.
+Runs any image classification model from a directory containing:
+- config.json: model settings (see config_template.json)
+- one model file: .h5/.keras (tensorflow), .onnx (onnx), .pt/.pth (pytorch, TorchScript)
 
-Required files in model directory:
-- config.json: Configuration file with model settings
-- model file: (e.g., model.h5, model.pt, model.onnx)
+Preprocessing is done exactly as config.json says (no guessing):
+  read (always converted to RGB) -> colour mode -> resize -> normalize -> channels -> layout
 """
 
 import os
-import sys
 import json
-import warnings
 import glob
-from typing import Dict, Any, Optional, Tuple
+import warnings
+from typing import Dict, Any, Tuple
+
 import numpy as np
 
 # Suppress warnings BEFORE importing frameworks
-os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"  # Suppress TF warnings (3 = ERROR only)
-os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"  # Disable oneDNN
-os.environ["ABSL_MIN_LOG_LEVEL"] = "3"  # Suppress ABSL warnings
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"  # TF errors only
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+os.environ["ABSL_MIN_LOG_LEVEL"] = "3"
 warnings.filterwarnings("ignore")
 
 import cv2
 
+FRAMEWORK_EXTENSIONS = {
+    "tensorflow": [".keras", ".h5", ".pb"],
+    "pytorch": [".pt", ".pth"],
+    "onnx": [".onnx"],
+}
+
+
+# ---------------------------------------------------------------------------
+# Pure functions (no ML framework needed) - unit tested in test_image_engine.py
+# ---------------------------------------------------------------------------
+
+
+def read_image(image_path: str) -> Tuple[np.ndarray, float]:
+    """Read an image file.
+
+    Returns:
+        (image, max_value): float32 image in RGB order (H, W, 3) or grayscale (H, W),
+        and the maximum value of its original dtype (255 for 8-bit, 65535 for 16-bit).
+    """
+    if image_path.lower().endswith(".dcm"):
+        raise ValueError(
+            "DICOM files are not supported yet. Please upload a PNG or JPEG export."
+        )
+    if not os.path.exists(image_path):
+        raise FileNotFoundError(f"Image not found: {image_path}")
+
+    img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
+    if img is None:
+        raise ValueError(f"Failed to read image: {image_path}")
+
+    if np.issubdtype(img.dtype, np.integer):
+        max_value = float(np.iinfo(img.dtype).max)
+    else:
+        max_value = 1.0
+
+    # OpenCV loads colour images as BGR(A); convert to RGB once here.
+    if img.ndim == 3 and img.shape[2] == 4:
+        img = cv2.cvtColor(img, cv2.COLOR_BGRA2RGB)
+    elif img.ndim == 3 and img.shape[2] == 3:
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    elif img.ndim == 3 and img.shape[2] == 1:
+        img = img[..., 0]
+
+    return img.astype(np.float32), max_value
+
+
+def resolve_layout(config: Dict[str, Any]) -> str:
+    """Tensor layout the model expects: 'nhwc' (TF default) or 'nchw' (PyTorch default)."""
+    layout = config["input"].get("layout")
+    if layout:
+        layout = layout.lower()
+        if layout not in ("nhwc", "nchw"):
+            raise ValueError(f"Unsupported input.layout: {layout}")
+        return layout
+    return "nchw" if config.get("framework") == "pytorch" else "nhwc"
+
+
+def preprocess(img: np.ndarray, max_value: float, config: Dict[str, Any]) -> np.ndarray:
+    """Turn an RGB/grayscale image from read_image() into a model input batch of 1."""
+    inp = config["input"]
+    color_mode = inp.get("color_mode", "rgb").lower()
+    channels = int(inp.get("channels", 3))
+    if color_mode not in ("rgb", "bgr", "grayscale"):
+        raise ValueError(f"Unsupported color_mode: {color_mode}")
+
+    img = img.astype(np.float32)
+
+    # 1. Colour
+    is_color = img.ndim == 3
+    if (color_mode == "grayscale" or channels == 1) and is_color:
+        img = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+
+    # 2. Resize (cv2 takes (width, height))
+    img = cv2.resize(img, (int(inp["width"]), int(inp["height"])))
+
+    # 3. Channel count
+    if img.ndim == 2:
+        img = img[..., None]
+    if channels == 3 and img.shape[-1] == 1:
+        img = np.repeat(img, 3, axis=-1)
+    if channels == 3 and color_mode == "bgr":
+        img = img[..., ::-1]
+
+    # 4. Normalize
+    prep = config.get("preprocessing", {"type": "scale"})
+    ptype = prep.get("type", "scale")
+    if ptype == "scale":
+        img = img / max_value
+    elif ptype == "mean_std":
+        mean = np.asarray(prep["mean"], np.float32)
+        std = np.asarray(prep["std"], np.float32)
+        img = (img / max_value - mean) / std
+    elif ptype in ("z", "standard"):
+        img = (img - img.mean()) / (img.std() + 1e-8)
+    elif ptype == "none":
+        pass
+    else:
+        raise ValueError(f"Unknown preprocessing type: {ptype}")
+
+    # 5. Layout + batch dimension
+    if resolve_layout(config) == "nchw":
+        img = np.transpose(img, (2, 0, 1))
+    return np.ascontiguousarray(img[None, ...], dtype=np.float32)
+
+
+def postprocess(raw: np.ndarray, config: Dict[str, Any]) -> np.ndarray:
+    """Turn raw model output for one image into probabilities aligned with class_names."""
+    out = config["output"]
+    class_names = out.get("class_names", [])
+    activation = out.get("activation", "none").lower()
+
+    values = np.asarray(raw, dtype=np.float64).reshape(-1)
+
+    if activation == "softmax":
+        exp = np.exp(values - values.max())
+        values = exp / exp.sum()
+    elif activation == "sigmoid":
+        values = 1.0 / (1.0 + np.exp(-values))
+    elif activation != "none":
+        raise ValueError(f"Unknown output.activation: {activation}")
+
+    # A single output for two classes is P(class_names[1]).
+    if values.size == 1 and len(class_names) == 2:
+        values = np.array([1.0 - values[0], values[0]])
+
+    if values.size != len(class_names):
+        raise ValueError(
+            f"Model returned {values.size} outputs but config has "
+            f"{len(class_names)} class_names"
+        )
+    return values
+
+
+# ---------------------------------------------------------------------------
+# Predictor
+# ---------------------------------------------------------------------------
+
 
 class GeneralImagePredictor:
-    """
-    A generalized predictor for image data that works with any ML model
-    given a model directory with config and model files.
-    """
+    """Loads one image model directory and predicts on image files."""
 
     def __init__(self, model_dir: str, model_name: str = "Image Model"):
-        """
-        Initialize the general image predictor.
-
-        Args:
-            model_dir: Directory containing config.json and model file
-            model_name: Name of the model for display purposes
-        """
         self.model_name = model_name
         self.model_dir = model_dir
         self.config = None
@@ -52,266 +177,108 @@ class GeneralImagePredictor:
         self._load_model()
 
     def _load_config(self):
-        """Load configuration from config.json"""
         config_path = os.path.join(self.model_dir, "config.json")
-
         if not os.path.exists(config_path):
             raise FileNotFoundError(f"Config file not found: {config_path}")
 
-        try:
-            with open(config_path, "r") as f:
-                self.config = json.load(f)
+        with open(config_path, "r") as f:
+            self.config = json.load(f)
 
-            # Validate required config fields
-            required_fields = ["framework", "input", "output"]
-            for field in required_fields:
-                if field not in self.config:
-                    raise ValueError(f"Missing required config field: {field}")
+        for field in ["framework", "input", "output"]:
+            if field not in self.config:
+                raise ValueError(f"Missing required config field: {field}")
+        if not self.config["output"].get("class_names"):
+            raise ValueError("No class_names defined in config")
 
-            self.framework = self.config["framework"]
+        self.framework = self.config["framework"]
+        if self.framework not in FRAMEWORK_EXTENSIONS:
+            raise ValueError(f"Unsupported framework: {self.framework}")
 
-        except Exception as e:
-            raise Exception(f"Error loading config: {str(e)}")
+    def _find_model_file(self) -> str:
+        extensions = FRAMEWORK_EXTENSIONS[self.framework]
+        for ext in extensions:
+            matches = sorted(glob.glob(os.path.join(self.model_dir, f"*{ext}")))
+            if matches:
+                return matches[0]
+        raise FileNotFoundError(
+            f"No model file found in {self.model_dir} with extensions {extensions} "
+            f"for framework '{self.framework}'"
+        )
 
     def _load_model(self):
-        """Load model based on framework specified in config"""
-        # Define expected extensions for each framework
-        framework_extensions = {
-            "tensorflow": [".h5", ".keras", ".pb"],
-            "pytorch": [".pt", ".pth"],
-            "onnx": [".onnx"],
-        }
+        model_path = self._find_model_file()
 
-        # Get expected extensions for this framework
-        extensions = framework_extensions.get(self.framework, [])
-
-        # Search for model files with expected extensions
-        model_path = None
-        for ext in extensions:
-            pattern = os.path.join(self.model_dir, f"*{ext}")
-            matches = glob.glob(pattern)
-            if matches:
-                model_path = matches[0]  # Take the first match
-                break
-
-        if model_path is None:
-            raise FileNotFoundError(
-                f"No model file found in {self.model_dir} "
-                f"with extensions {extensions} for framework '{self.framework}'"
-            )
-
-        try:
-            if self.framework == "tensorflow":
-                import tensorflow as tf
-
-                # Suppress ABSL logging
-                import absl.logging
-
-                absl.logging.set_verbosity(absl.logging.ERROR)
-
-                self.model = tf.keras.models.load_model(model_path)
-
-            elif self.framework == "onnx":
-                import onnxruntime as ort
-
-                self.model = ort.InferenceSession(model_path)
-
-            elif self.framework == "pytorch":
-                import torch
-
-                self.model = torch.jit.load(model_path)
-                self.model.eval()
-
-            else:
-                raise ValueError(f"Unsupported framework: {self.framework}")
-
-        except Exception as e:
-            raise Exception(f"Error loading model: {str(e)}")
-
-    def _preprocess_image(self, image_path: str) -> np.ndarray:
-        """
-        Preprocess image according to config specifications.
-
-        Args:
-            image_path: Path to the input image
-
-        Returns:
-            Preprocessed numpy array ready for prediction
-        """
-        if not os.path.exists(image_path):
-            raise FileNotFoundError(f"Image not found: {image_path}")
-
-        # Read image
-        img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
-        if img is None:
-            raise ValueError(f"Failed to read image: {image_path}")
-
-        img = img.astype(np.float32)
-
-        # ----------------------------------------------
-        # 1. Infer current color mode by channel count
-        # ----------------------------------------------
-        if img.ndim == 3 and img.shape[2] == 3:
-            current_mode = "rgb"
-        else:
-            current_mode = "grayscale"
-
-        target_mode = self.config["input"].get("color_mode", "rgb")
-
-        # ----------------------------------------------
-        # 2. Color conversion
-        # ----------------------------------------------
-        if current_mode != target_mode:
-            if target_mode == "grayscale":
-                img = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-            elif target_mode == "rgb":
-                img = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
-            elif target_mode == "bgr":
-                img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
-            else:
-                raise ValueError(f"Unsupported color_mode: {target_mode}")
-
-        # ----------------------------------------------
-        # 3. Resize
-        # ----------------------------------------------
-        target_width = self.config["input"]["width"]
-        target_height = self.config["input"]["height"]
-        img = cv2.resize(img, (target_width, target_height))
-
-        # ----------------------------------------------
-        # 4. Preprocessing (normalization/standardization)
-        # ----------------------------------------------
-        preprocessing = self.config.get("preprocessing", {"type": "scale"})
-        ptype = preprocessing.get("type", "scale")
-
-        max_val = img.max()
-        mean = img.mean()
-        std = img.std()
-
-        if ptype == "scale":
-            # Scale to [0,1] only if raw
-            if max_val > 1.5:
-                img /= 255.0
-
-        elif ptype == "z":
-            # Apply only if not already z-scored
-            if not (abs(mean) < 0.1 and 0.8 < std < 1.2):
-                img = (img - mean) / (std + 1e-8)
-
-        elif ptype == "standard":
-            # Standard normalization (mean/std)
-            if not (abs(mean) < 0.1 and 0.8 < std < 1.2):
-                img = (img - mean) / (std + 1e-8)
-
-        elif ptype == "none":
-            pass
-
-        else:
-            raise ValueError(f"Unknown preprocessing type: {ptype}")
-
-        # ----------------------------------------------
-        # 5. Channel fix
-        # ----------------------------------------------
-        if img.ndim == 2:
-            img = img[..., None]
-
-        target_channels = self.config["input"]["channels"]
-        if img.shape[-1] == 1 and target_channels == 3:
-            img = np.repeat(img, 3, axis=-1)
-
-        # ----------------------------------------------
-        # 6. Add batch dimension
-        # ----------------------------------------------
-        img = img[None, ...]
-
-        return img
-
-    def _predict_raw(self, preprocessed_image: np.ndarray) -> np.ndarray:
-        """
-        Run prediction on preprocessed image based on framework.
-
-        Args:
-            preprocessed_image: Preprocessed numpy array
-
-        Returns:
-            Raw prediction probabilities
-        """
         if self.framework == "tensorflow":
-            preds = self.model.predict(preprocessed_image, verbose=0)[0]
+            import tensorflow as tf
+            import absl.logging
+
+            absl.logging.set_verbosity(absl.logging.ERROR)
+            self.model = tf.keras.models.load_model(model_path)
 
         elif self.framework == "onnx":
-            input_name = self.model.get_inputs()[0].name
-            preds = self.model.run(None, {input_name: preprocessed_image})[0][0]
+            try:
+                import onnxruntime as ort
+            except ImportError as e:
+                raise ImportError("onnxruntime is not installed on the server") from e
+            self.model = ort.InferenceSession(model_path)
+            self._infer_onnx_layout()
 
         elif self.framework == "pytorch":
+            try:
+                import torch
+            except ImportError as e:
+                raise ImportError(
+                    "PyTorch is not installed on the server. "
+                    "Please export the model to ONNX and upload the .onnx file."
+                ) from e
+            self.model = torch.jit.load(model_path, map_location="cpu")
+            self.model.eval()
+
+    def _infer_onnx_layout(self):
+        """ONNX models come from PyTorch (NCHW) or TF (NHWC); read it from the input shape."""
+        if self.config["input"].get("layout"):
+            return
+        shape = self.model.get_inputs()[0].shape
+        channels = int(self.config["input"].get("channels", 3))
+        if len(shape) == 4 and shape[1] == channels:
+            self.config["input"]["layout"] = "nchw"
+        else:
+            self.config["input"]["layout"] = "nhwc"
+
+    def _predict_raw(self, batch: np.ndarray) -> np.ndarray:
+        if self.framework == "tensorflow":
+            return self.model.predict(batch, verbose=0)[0]
+        if self.framework == "onnx":
+            input_name = self.model.get_inputs()[0].name
+            return self.model.run(None, {input_name: batch})[0][0]
+        if self.framework == "pytorch":
             import torch
 
             with torch.no_grad():
-                preds = self.model(torch.from_numpy(preprocessed_image)).numpy()[0]
+                return self.model(torch.from_numpy(batch)).numpy()[0]
+        raise ValueError(f"Unsupported framework: {self.framework}")
 
-        else:
-            raise ValueError(f"Unsupported framework: {self.framework}")
-
-        return preds
+    def predict_array(self, img: np.ndarray, max_value: float = 255.0) -> Dict[str, Any]:
+        """Predict on an already-read image (see read_image). Raises on failure."""
+        batch = preprocess(img, max_value, self.config)
+        probabilities = postprocess(self._predict_raw(batch), self.config)
+        class_names = self.config["output"]["class_names"]
+        idx = int(np.argmax(probabilities))
+        return {
+            "model_name": self.model_name,
+            "prediction_class": class_names[idx],
+            "class_probability": {
+                name: float(p) for name, p in zip(class_names, probabilities)
+            },
+            "confidence": float(probabilities[idx]),
+            "error": "",
+        }
 
     def predict(self, image_path: str) -> Dict[str, Any]:
-        """
-        Make predictions on an image.
-
-        Args:
-            image_path: Path to the input image
-
-        Returns:
-            Dictionary with:
-                - model_name: Name of the model
-                - prediction_class: Predicted class name
-                - class_probability: Dict with probability for each class
-                - confidence: Highest probability value
-                - error: Empty string if success, error message if failure
-        """
-        if self.model is None:
-            return {
-                "model_name": self.model_name,
-                "prediction_class": "Unknown",
-                "class_probability": {},
-                "confidence": 0.0,
-                "error": f"{self.model_name} not loaded",
-            }
-
+        """Predict on an image file. Never raises; errors go in result['error']."""
         try:
-            # Preprocess image
-            preprocessed_img = self._preprocess_image(image_path)
-
-            # Get predictions
-            probabilities = self._predict_raw(preprocessed_img)
-
-            # Get class names from config
-            class_names = self.config["output"].get("class_names", [])
-
-            if not class_names:
-                raise ValueError("No class_names defined in config")
-
-            # Find predicted class
-            predicted_idx = int(np.argmax(probabilities))
-            predicted_class = class_names[predicted_idx]
-            confidence = float(probabilities[predicted_idx])
-
-            # Format all class probabilities
-            class_probabilities = {
-                class_name: float(prob)
-                for class_name, prob in zip(class_names, probabilities)
-            }
-
-            result = {
-                "model_name": self.model_name,
-                "prediction_class": predicted_class,
-                "class_probability": class_probabilities,
-                "confidence": confidence,
-                "error": "",
-            }
-
-            return result
-
+            img, max_value = read_image(image_path)
+            return self.predict_array(img, max_value)
         except Exception as e:
             return {
                 "model_name": self.model_name,
@@ -321,92 +288,7 @@ class GeneralImagePredictor:
                 "error": str(e),
             }
 
-    def predict_with_details(
-        self, image_path: str
-    ) -> Tuple[str, float, Dict[str, float]]:
-        """
-        Make predictions and return detailed results.
 
-        Args:
-            image_path: Path to the input image
-
-        Returns:
-            Tuple of (predicted_class, confidence, all_probabilities)
-        """
-        result = self.predict(image_path)
-
-        if result["error"]:
-            raise Exception(result["error"])
-
-        return (
-            result["prediction_class"],
-            result["confidence"],
-            result["class_probability"],
-        )
-
-
-def load_model(
-    model_dir: str, model_name: str = "Image Model"
-) -> GeneralImagePredictor:
-    """
-    Convenience function to load an image model from a directory.
-
-    Args:
-        model_dir: Directory containing config.json and model file
-        model_name: Display name for the model
-
-    Returns:
-        GeneralImagePredictor instance
-
-    Example:
-        predictor = load_model('path/to/model_dir', 'Brain MRI Classifier')
-        result = predictor.predict('path/to/image.jpg')
-    """
+def load_model(model_dir: str, model_name: str = "Image Model") -> GeneralImagePredictor:
+    """Load an image model directory (config.json + model file)."""
     return GeneralImagePredictor(model_dir=model_dir, model_name=model_name)
-
-
-# Example usage
-if __name__ == "__main__":
-
-    image_path = "./generalized/1.jpg"
-    model_dir = "./generalized"
-
-    print("=" * 80)
-    print("General Purpose Image Model Predictor - Testing")
-    print("=" * 80)
-
-    try:
-        # Load model
-        print(f"\nLoading model from: {model_dir}")
-        predictor = load_model(model_dir, "Alzheimer Classifier")
-        print(f"Framework: {predictor.framework}")
-        print(f"Model loaded successfully")
-
-        # Make prediction
-        print(f"\nProcessing image: {image_path}")
-        result = predictor.predict(image_path)
-
-        # Display results
-        print("\n" + "=" * 80)
-        print("PREDICTION RESULTS")
-        print("=" * 80)
-
-        if result["error"]:
-            print(f"❌ Error: {result['error']}")
-        else:
-            print(f"Model: {result['model_name']}")
-            print(f"Prediction: {result['prediction_class']}")
-            print(f"Confidence: {result['confidence']:.2%}")
-
-            print("\nClass Probabilities:")
-            for class_name, prob in result["class_probability"].items():
-                bar = "█" * int(prob * 50)
-                print(f"  {class_name:20s}: {prob:6.2%} {bar}")
-
-        print("\n" + "=" * 80)
-        print("Testing Complete")
-        print("=" * 80)
-
-    except Exception as e:
-        print(f"\n❌ Error: {str(e)}")
-        sys.exit(1)

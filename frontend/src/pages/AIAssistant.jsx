@@ -1,21 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
-import {
-  Box,
-  Typography,
-  Paper,
-  Drawer,
-  useMediaQuery,
-  useTheme,
-  Alert,
-  Snackbar,
-  IconButton,
-} from "@mui/material";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Alert, Box, Drawer, IconButton, Snackbar, Typography, useMediaQuery, useTheme } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
-import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import NavBar from "../components/layout/NavBar";
 import ChatSidebar from "../components/aiassistant/ChatSidebar";
 import ChatMessages from "../components/aiassistant/ChatMessages";
 import ChatInput from "../components/aiassistant/ChatInput";
+import { useAttachments } from "../hooks/useAttachments";
+import { colors, radius, type } from "../theme/tokens";
 import { aiAssistantService } from "../services/aiAssistantAPI";
 import logger from "../utils/logger";
 
@@ -38,6 +29,28 @@ function AIAssistant() {
   const [chatMessageLoading, setChatMessageLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
   const [error, setError] = useState(null);
+  const attachments = useAttachments();
+  const fileInput = useRef(null);
+  const [dragging, setDragging] = useState(false);
+
+  // Clicks or sends that arrive while a chat is being created share that one request.
+  const creatingChat = useRef(null);
+  const requestNewChat = useCallback(() => {
+    creatingChat.current ??= aiAssistantService.createChat().finally(() => {
+      creatingChat.current = null;
+    });
+    return creatingChat.current;
+  }, []);
+  // The server hands back the existing empty chat, so it must not be listed twice.
+  const putOnTop = useCallback((chat) => {
+    setChats((prev) => [chat, ...prev.filter((c) => c.id !== chat.id)]);
+  }, []);
+
+  // The chat list starts open beside the chat on wide screens and closed on phones. The
+  // screen size is only known after the first render, so follow it here.
+  useEffect(() => {
+    setSidebarOpen(!isMobile);
+  }, [isMobile]);
 
   // Load chats on component mount
   useEffect(() => {
@@ -72,11 +85,11 @@ function AIAssistant() {
     try {
       setSidebarLoading(true);
       setIsLoading(true);
-      const response = await aiAssistantService.createChat();
+      const response = await requestNewChat();
       logger.log("API response createChat:", response);
       if (response.success && response.data) {
         const newChat = response.data;
-        setChats((prev) => [newChat, ...prev]);
+        putOnTop(newChat);
         setCurrentChatId(newChat.id);
         setMessages([]);
         logger.log("New chat created:", newChat);
@@ -91,7 +104,7 @@ function AIAssistant() {
       setSidebarLoading(false);
       setIsLoading(false);
     }
-  }, [isMobile]);
+  }, [isMobile, requestNewChat, putOnTop]);
 
   const handleChatSelect = async (chatId) => {
     try {
@@ -137,11 +150,11 @@ function AIAssistant() {
     // Auto-create chat if none selected
     if (!chatId) {
       try {
-        const response = await aiAssistantService.createChat();
+        const response = await requestNewChat();
         if (response.success && response.data) {
           chatId = response.data.id;
           setCurrentChatId(chatId);
-          setChats((prev) => [response.data, ...prev]);
+          putOnTop(response.data);
         } else {
           setError("Failed to create new chat");
           setmessageLoading(false);
@@ -210,7 +223,7 @@ function AIAssistant() {
         });
       } else {
         logger.warn("Backend API failed");
-        setError("Failed to send message");
+        setError(response.error || "Failed to send message");
         setMessages((prev) => prev.filter((msg) => msg.id !== userMessage.id));
       }
     } catch (error) {
@@ -231,11 +244,11 @@ function AIAssistant() {
     // Auto-create chat if none selected
     if (!chatId) {
       try {
-        const response = await aiAssistantService.createChat();
+        const response = await requestNewChat();
         if (response.success && response.data) {
           chatId = response.data.id;
           setCurrentChatId(chatId);
-          setChats((prev) => [response.data, ...prev]);
+          putOnTop(response.data);
         } else {
           setError("Failed to create new chat");
           setmessageLoading(false);
@@ -253,11 +266,24 @@ function AIAssistant() {
     // Process each file sequentially
     const fileArray = Array.isArray(files) ? files : [files];
     let successCount = 0;
-    let errorCount = 0;
+    const failures = [];
 
     for (let i = 0; i < fileArray.length; i++) {
       const file = fileArray[i];
       const filePrompt = i === 0 ? prompt : ""; // Only use prompt for first file
+
+      // Show the attachment straight away, while the reply is being written.
+      const pending = {
+        id: generateUniqueId("user_"),
+        role: "user",
+        is_from_user: true,
+        content: filePrompt.trim() || "Please explain this file.",
+        file_metadata: { filename: file.name, content_type: file.type, size: file.size },
+        preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, pending]);
+      const dropPending = (list) => list.filter((msg) => msg.id !== pending.id);
 
       try {
         const response = await aiAssistantService.uploadImage(
@@ -271,15 +297,21 @@ function AIAssistant() {
         );
 
         if (response.success && response.data) {
-          const { user_message, assistant_message, file_info } = response.data;
+          const { chat_title, user_message, assistant_message } = response.data;
+          if (chat_title) {
+            setChats((prev) =>
+              prev.map((c) => (c.id === chatId ? { ...c, title: chat_title } : c))
+            );
+          }
 
           // Add both messages to the chat
           setMessages((prev) => {
-            const newMessages = [...prev];
+            const newMessages = dropPending(prev);
 
             if (user_message) {
               newMessages.push({
                 ...user_message,
+                preview: pending.preview,
                 id: user_message.id || generateUniqueId("server_user_"),
                 is_from_user: user_message.role === "user",
               });
@@ -299,19 +331,19 @@ function AIAssistant() {
           successCount++;
         } else {
           logger.warn(`File upload failed for ${file.name}:`, response.error);
-          errorCount++;
+          setMessages(dropPending);
+          failures.push(`${file.name}: ${response.error}`);
         }
       } catch (error) {
         logger.error(`Error uploading file ${file.name}:`, error);
-        errorCount++;
+        setMessages(dropPending);
+        failures.push(`${file.name}: the file could not be sent`);
       }
     }
 
     // Show summary message
-    if (errorCount > 0) {
-      setError(
-        `Uploaded ${successCount} of ${fileArray.length} files. ${errorCount} failed.`
-      );
+    if (failures.length > 0) {
+      setError(failures.join(" | "));
     }
 
     // Reload chats to update last_message_at
@@ -417,418 +449,88 @@ function AIAssistant() {
     handleToggleSidebar,
   ]);
 
+  // Dropping a file anywhere on the conversation attaches it.
+  const hasFiles = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
+  const dropZone = {
+    onDragOver: (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: (event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+    },
+    onDrop: (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      setDragging(false);
+      attachments.add(event.dataTransfer.files);
+    },
+  };
+
+  const title = chats.find((chat) => chat.id === currentChatId)?.title || "New chat";
+  const sidebar = (
+    <ChatSidebar
+      chats={chats}
+      currentChatId={currentChatId}
+      onChatSelect={handleChatSelect}
+      onNewChat={handleNewChat}
+      onDeleteChat={handleDeleteChat}
+      onEditChat={handleEditTitle}
+      isLoading={sidebarLoading}
+    />
+  );
+
   return (
-    <Box
-      sx={{
-        height: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        background:
-          "linear-gradient(135deg, #f0f9ff 0%, #e8f4f8 50%, #e1f0f7 100%)",
-        position: "relative",
-      }}
-    >
+    <Box sx={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: colors.paper }}>
       <NavBar />
 
-      {/* Main Content Area */}
-      <Box
-        sx={{
-          flex: 1,
-          display: "flex",
-          overflow: "hidden",
-          background: "#ffffff",
-          margin: { xs: 0, md: 2 },
-          borderRadius: { xs: 0, md: "12px" },
-          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
-        }}
-      >
-        {/* Sidebar */}
+      <Box sx={{ flex: 1, minHeight: 0, display: "flex", borderTop: `1px solid ${colors.line}` }}>
         {isMobile ? (
-          <Drawer
-            anchor="left"
-            open={sidebarOpen}
-            onClose={() => setSidebarOpen(false)}
-            PaperProps={{
-              sx: {
-                width: 280,
-                background: "#f8fafc",
-              },
-            }}
-          >
-            <ChatSidebar
-              chats={chats}
-              currentChatId={currentChatId}
-              onChatSelect={handleChatSelect}
-              onNewChat={handleNewChat}
-              onDeleteChat={handleDeleteChat}
-              onEditChat={handleEditTitle}
-              isLoading={sidebarLoading}
-            />
+          <Drawer anchor="left" open={sidebarOpen} onClose={() => setSidebarOpen(false)} PaperProps={{ sx: { width: 280 } }}>
+            {sidebar}
           </Drawer>
         ) : (
-          <Box
-            sx={{
-              width: sidebarOpen ? 280 : 0,
-              transition: "width 0.3s ease",
-              overflow: "hidden",
-              background: "#f8fafc",
-              borderRight: sidebarOpen ? "1px solid #e2e8f0" : "none",
-            }}
-          >
-            <ChatSidebar
-              chats={chats}
-              currentChatId={currentChatId}
-              onChatSelect={handleChatSelect}
-              onNewChat={handleNewChat}
-              onDeleteChat={handleDeleteChat}
-              onEditChat={handleEditTitle}
-              isLoading={sidebarLoading}
-            />
-          </Box>
+          sidebarOpen && (
+            <Box sx={{ width: 260, flexShrink: 0, borderRight: `1px solid ${colors.line}` }}>{sidebar}</Box>
+          )
         )}
 
-        {/* Main Chat Area */}
-        <Box
-          sx={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            position: "relative",
-          }}
-        >
-          {currentChatId ? (
-            <Paper
-              elevation={0}
-              sx={{
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                backgroundColor: "#ffffff",
-                borderRadius: { xs: 0, md: "8px" },
-                overflow: "hidden",
-              }}
-            >
-              <ChatMessages
-                messages={messages}
-                isLoading={chatMessageLoading}
-                loadingMessage={messageLoading}
-              />
-              <ChatInput
-                onSendMessage={handleSendMessage}
-                onFileUpload={handleFileUpload}
-                isLoading={isLoading}
-                showQuickQuestions={messages.length === 0}
-              />
-            </Paper>
-          ) : (
-            // Welcome Screen
-            <Box
-              sx={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                background: "#ffffff",
-                position: "relative",
-                margin: { xs: 0, md: 2 },
-                borderRadius: { xs: 0, md: "8px" },
-                overflow: "hidden",
-              }}
-            >
-              {/* Mobile Header with Hamburger Menu */}
-              {isMobile && (
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    px: 2,
-                    py: 2,
-                    background: "#ffffff",
-                    borderBottom: "1px solid #e2e8f0",
-                  }}
-                >
-                  <IconButton
-                    onClick={handleToggleSidebar}
-                    sx={{
-                      color: "#0ea5e9",
-                      "&:hover": { backgroundColor: "rgba(14, 165, 233, 0.1)" },
-                    }}
-                  >
-                    <MenuIcon />
-                  </IconButton>
-                  <Typography
-                    variant="h6"
-                    sx={{
-                      fontWeight: 600,
-                      color: "#0f172a",
-                      ml: 2,
-                    }}
-                  >
-                    MedAI Assistant
-                  </Typography>
-                </Box>
-              )}
+        <Box component="main" {...dropZone} sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", position: "relative" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 0.75, borderBottom: `1px solid ${colors.line}` }}>
+            <IconButton onClick={handleToggleSidebar} aria-label={sidebarOpen ? "Hide chats" : "Show chats"} sx={{ color: colors.primary }}>
+              <MenuIcon />
+            </IconButton>
+            <Typography noWrap sx={{ fontWeight: 700, color: colors.ink }}>{title}</Typography>
+          </Box>
 
-              {/* Welcome Content */}
-              <Box
-                sx={{
-                  flex: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  px: 3,
-                  py: 4,
-                  textAlign: "center",
-                }}
-              >
-                {/* Medical Icon */}
-                <Box
-                  sx={{
-                    position: "relative",
-                    mb: 3,
-                  }}
-                >
-                  <MedicalServicesIcon
-                    sx={{
-                      fontSize: "6rem",
-                      color: "#0ea5e9",
-                      filter: "drop-shadow(0 4px 12px rgba(14, 165, 233, 0.3))",
-                      animation: "pulse 2s ease-in-out infinite",
-                      "@keyframes pulse": {
-                        "0%, 100%": { transform: "scale(1)" },
-                        "50%": { transform: "scale(1.05)" },
-                      },
-                    }}
-                  />
-                  <Box
-                    sx={{
-                      position: "absolute",
-                      top: -10,
-                      right: -10,
-                      width: 24,
-                      height: 24,
-                      borderRadius: "50%",
-                      background: "#10b981",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "14px",
-                    }}
-                  >
-                    ✓
-                  </Box>
-                </Box>
+          <ChatMessages
+            messages={messages}
+            loadingChat={chatMessageLoading}
+            replying={messageLoading}
+            onAsk={handleSendMessage}
+            onAttach={() => fileInput.current?.click()}
+          />
+          <ChatInput
+            onSendMessage={handleSendMessage}
+            onFileUpload={handleFileUpload}
+            attachments={attachments}
+            inputRef={fileInput}
+            busy={isLoading}
+          />
 
-                <Typography
-                  variant="h2"
-                  sx={{
-                    fontWeight: 800,
-                    background:
-                      "linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)",
-                    backgroundClip: "text",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    mb: 1,
-                    fontSize: { xs: "2rem", md: "2.75rem" },
-                  }}
-                >
-                  MedAI Assistant
-                </Typography>
-
-                <Typography
-                  variant="subtitle1"
-                  sx={{
-                    color: "#0ea5e9",
-                    fontWeight: 600,
-                    mb: 2,
-                    fontSize: "1rem",
-                  }}
-                >
-                  🩺 Your Personal Hepatitis C Health Companion
-                </Typography>
-
-                <Typography
-                  variant="body1"
-                  sx={{
-                    color: "#64748b",
-                    mb: 5,
-                    maxWidth: 650,
-                    fontSize: "1.05rem",
-                    lineHeight: 1.7,
-                  }}
-                >
-                  Get intelligent answers about diseases, upload medical images
-                  or lab results for analysis guidance, and access information
-                  across 15+ disease categories including HCV, Diabetes, Heart
-                  Disease, Cancer, and more.
-                </Typography>
-
-                {/* Feature Cards */}
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: {
-                      xs: "1fr",
-                      sm: "repeat(2, 1fr)",
-                      md: "repeat(4, 1fr)",
-                    },
-                    gap: 2,
-                    width: "100%",
-                    maxWidth: 900,
-                    mb: 4,
-                  }}
-                >
-                  {[
-                    {
-                      icon: "🔬",
-                      title: "Medical Image Analysis",
-                      desc: "Get guidance on X-rays, CT scans, and MRI",
-                      color: "#0ea5e9",
-                    },
-                    {
-                      icon: "💊",
-                      title: "Multi-Disease Info",
-                      desc: "Learn about 15+ disease categories",
-                      color: "#8b5cf6",
-                    },
-                    {
-                      icon: "📊",
-                      title: "Lab Results Help",
-                      desc: "Understand blood work and test results",
-                      color: "#10b981",
-                    },
-                    {
-                      icon: "🩺",
-                      title: "Health Education",
-                      desc: "Evidence-based medical information",
-                      color: "#f59e0b",
-                    },
-                  ].map((feature, index) => (
-                    <Box
-                      key={index}
-                      sx={{
-                        p: 3,
-                        background: "#ffffff",
-                        borderRadius: "16px",
-                        border: "2px solid",
-                        borderColor: `${feature.color}20`,
-                        transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                        position: "relative",
-                        overflow: "hidden",
-                        "&:hover": {
-                          transform: "translateY(-8px)",
-                          boxShadow: `0 12px 24px ${feature.color}25`,
-                          borderColor: feature.color,
-                          "& .feature-icon": {
-                            transform: "scale(1.2) rotate(5deg)",
-                          },
-                        },
-                        "&::before": {
-                          content: '""',
-                          position: "absolute",
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: "4px",
-                          background: feature.color,
-                          opacity: 0,
-                          transition: "opacity 0.3s",
-                        },
-                        "&:hover::before": {
-                          opacity: 1,
-                        },
-                      }}
-                    >
-                      <Typography
-                        className="feature-icon"
-                        sx={{
-                          fontSize: "2.5rem",
-                          mb: 1.5,
-                          transition: "transform 0.3s",
-                          display: "block",
-                        }}
-                      >
-                        {feature.icon}
-                      </Typography>
-                      <Typography
-                        variant="subtitle1"
-                        sx={{
-                          fontWeight: 700,
-                          color: "#0f172a",
-                          mb: 0.5,
-                          fontSize: "1rem",
-                        }}
-                      >
-                        {feature.title}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: "#64748b",
-                          fontSize: "0.875rem",
-                          lineHeight: 1.5,
-                        }}
-                      >
-                        {feature.desc}
-                      </Typography>
-                    </Box>
-                  ))}
-                </Box>
-
-                <Alert
-                  severity="info"
-                  sx={{
-                    mt: 4,
-                    maxWidth: 700,
-                    borderRadius: "12px",
-                    background: "#f0f9ff",
-                    border: "1px solid #bae6fd",
-                  }}
-                >
-                  <Typography
-                    variant="body2"
-                    sx={{ color: "#0c4a6e", fontWeight: 500 }}
-                  >
-                    <strong>Medical Disclaimer:</strong> MedAI provides
-                    educational information and analysis guidance only. Always
-                    consult qualified healthcare professionals for medical
-                    diagnosis, advice, or treatment decisions.
-                  </Typography>
-                </Alert>
-
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: "#94a3b8",
-                    fontSize: "0.9rem",
-                    mt: 3,
-                  }}
-                >
-                  Start a new chat to begin your health journey
-                </Typography>
-              </Box>
+          {dragging && (
+            <Box sx={{ position: "absolute", inset: 8, zIndex: 5, display: "grid", placeItems: "center", pointerEvents: "none", backgroundColor: "rgba(230, 242, 240, 0.94)", border: `2px dashed ${colors.primary}`, borderRadius: `${radius.panel}px` }}>
+              <Typography sx={{ fontSize: type.lg, fontWeight: 700, color: colors.primaryDark }}>
+                Drop your report to attach it
+              </Typography>
             </Box>
           )}
         </Box>
       </Box>
 
-      {/* Error Snackbar */}
-      <Snackbar
-        open={!!error}
-        autoHideDuration={6000}
-        onClose={() => setError(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          onClose={() => setError(null)}
-          severity="error"
-          sx={{
-            width: "100%",
-            borderRadius: "8px",
-          }}
-        >
-          {error}
-        </Alert>
+      <Snackbar open={Boolean(error)} autoHideDuration={8000} onClose={() => setError(null)} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
+        <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>
       </Snackbar>
     </Box>
   );

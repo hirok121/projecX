@@ -1,406 +1,92 @@
-import React from "react";
+import { useState } from "react";
 import PropTypes from "prop-types";
 import {
-  Box,
-  List,
-  ListItem,
-  ListItemButton,
-  Typography,
-  Button,
-  Chip,
-  IconButton,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  Skeleton,
-  CircularProgress,
+  Box, Button, CircularProgress, IconButton, ListItemIcon, Menu, MenuItem, Skeleton, Typography,
 } from "@mui/material";
-import {
-  Add as AddIcon,
-  Chat as ChatIcon,
-  MoreVert as MoreVertIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-} from "@mui/icons-material";
+import AddIcon from "@mui/icons-material/Add";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import { groupChatsByDay } from "../../utils/chat";
+import { colors, radius, type } from "../../theme/tokens";
 
-const ChatSidebar = ({
-  chats,
-  currentChatId,
-  onChatSelect,
-  onNewChat,
-  onDeleteChat,
-  onEditChat,
-  isLoading = false,
-}) => {
-  const [anchorEl, setAnchorEl] = React.useState(null);
-  const [selectedChatId, setSelectedChatId] = React.useState(null);
+/** Past chats, grouped by day. */
+function ChatSidebar({ chats, currentChatId, onChatSelect, onNewChat, onDeleteChat, onEditChat, isLoading = false }) {
+  const [menu, setMenu] = useState(null); // { anchor, chat }
 
-  const handleMenuOpen = (event, chatId) => {
-    event.stopPropagation();
-    setAnchorEl(event.currentTarget);
-    setSelectedChatId(chatId);
+  const choose = (action) => () => {
+    const { chat } = menu;
+    setMenu(null);
+    if (action === "rename") onEditChat(chat.id);
+    else if (window.confirm(`Delete "${chat.title || "New chat"}"? This can't be undone.`)) onDeleteChat(chat.id);
   };
 
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedChatId(null);
-  };
-
-  const handleEditTitle = () => {
-    if (onEditChat && selectedChatId) {
-      onEditChat(selectedChatId);
-    }
-    handleMenuClose();
-  };
-
-  const handleDelete = () => {
-    if (onDeleteChat && selectedChatId) {
-      onDeleteChat(selectedChatId);
-    }
-    handleMenuClose();
-  };
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffInHours = (now - date) / (1000 * 60 * 60);
-
-    if (diffInHours < 24) {
-      return date.toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } else if (diffInHours < 24 * 7) {
-      return date.toLocaleDateString([], { weekday: "short" });
-    } else {
-      return date.toLocaleDateString([], { month: "short", day: "numeric" });
-    }
-  };
-
-  const truncateTitle = (title, maxLength = 25) => {
-    if (!title) return "New Chat";
-    return title.length > maxLength
-      ? title.substring(0, maxLength) + "..."
-      : title;
-  };
   return (
-    <Box
-      sx={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        background: "#f8fafc",
-      }}
-    >
-      {" "}
-      {/* Header */}
-      <Box
-        sx={{
-          p: 2,
-          borderBottom: "1px solid #e2e8f0",
-        }}
-      >
+    <Box component="nav" aria-label="Your chats" sx={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", backgroundColor: colors.surface }}>
+      <Box sx={{ p: 1.5 }}>
         <Button
-          fullWidth
-          variant="contained"
-          startIcon={
-            isLoading ? (
-              <CircularProgress size={18} color="inherit" />
-            ) : (
-              <AddIcon />
-            )
-          }
-          onClick={onNewChat}
-          disabled={isLoading}
-          sx={{
-            background: "#0ea5e9",
-            color: "white",
-            textTransform: "none",
-            fontWeight: 600,
-            py: 1.5,
-            borderRadius: "8px",
-            "&:hover": {
-              background: "#0284c7",
-            },
-            "&:disabled": {
-              background: "#e2e8f0",
-              color: "#94a3b8",
-            },
-          }}
+          fullWidth variant="contained" onClick={onNewChat} disabled={isLoading}
+          startIcon={isLoading ? <CircularProgress size={16} color="inherit" /> : <AddIcon />}
         >
-          {isLoading ? "Creating..." : "New Chat"}
+          New chat
         </Button>
       </Box>
-      {/* Chat List */}
-      <Box
-        sx={{
-          flex: 1,
-          overflow: "auto",
-          py: 1,
-          "&::-webkit-scrollbar": {
-            width: "4px",
-          },
-          "&::-webkit-scrollbar-track": {
-            background: "transparent",
-          },
-          "&::-webkit-scrollbar-thumb": {
-            background: "#cbd5e1",
-            borderRadius: "2px",
-            "&:hover": {
-              background: "#94a3b8",
-            },
-          },
-        }}
-      >
-        {isLoading ? (
-          // Loading skeleton for chat list
-          <List sx={{ px: 1 }}>
-            {" "}
-            {Array.from({ length: 5 }).map((_, index) => (
-              <ListItem
-                key={index}
-                disablePadding
-                sx={{
-                  mb: 0.5,
-                  borderRadius: "12px",
-                  overflow: "hidden",
-                }}
-              >
-                <Box sx={{ p: 2, width: "100%" }}>
-                  <Skeleton variant="text" width="80%" height={20} />
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      mt: 0.5,
-                    }}
-                  >
-                    <Skeleton variant="text" width="40%" height={16} />
-                    <Skeleton variant="rounded" width={30} height={16} />
-                  </Box>
-                </Box>
-              </ListItem>
-            ))}
-          </List>
+
+      <Box sx={{ flex: 1, overflowY: "auto", px: 1, pb: 2 }}>
+        {isLoading && chats.length === 0 ? (
+          [0, 1, 2, 3].map((i) => <Skeleton key={i} height={34} sx={{ mx: 0.5 }} />)
         ) : chats.length === 0 ? (
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              height: "300px",
-              color: "#64748b",
-              px: 3,
-            }}
-          >
-            <ChatIcon sx={{ fontSize: 48, mb: 2, opacity: 0.5 }} />
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-              No chats yet
-            </Typography>
-            <Typography variant="caption" textAlign="center">
-              Start a new conversation
-            </Typography>
-          </Box>
+          <Typography sx={{ px: 1, color: colors.muted, fontSize: type.sm }}>Your chats will appear here.</Typography>
         ) : (
-          <List sx={{ px: 1 }}>
-            {chats
-              .filter((chat) => chat && chat.id) // Filter out invalid chat objects
-              .map((chat) => (
-                <ListItem
-                  key={chat.id}
-                  disablePadding
-                  sx={{
-                    mb: 0.5,
-                    borderRadius: "12px",
-                    overflow: "hidden",
-                  }}
-                >
-                  {" "}
-                  <ListItemButton
-                    selected={currentChatId === chat.id}
-                    onClick={() => onChatSelect(chat.id)}
-                    sx={{
-                      borderRadius: "8px",
-                      mx: 1,
-                      my: 0.5,
-                      background:
-                        currentChatId === chat.id ? "#0ea5e9" : "transparent",
-                      color: currentChatId === chat.id ? "#ffffff" : "#0f172a",
-                      "&.Mui-selected": {
-                        "&:hover": {
-                          background: "#0284c7",
-                        },
-                      },
-                      "&:hover": {
-                        backgroundColor:
-                          currentChatId === chat.id ? undefined : "#f1f5f9",
-                      },
-                      px: 2,
-                      py: 1.5,
-                      transition: "all 0.2s ease",
-                    }}
-                  >
-                    {" "}
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography
-                        variant="body2"
-                        fontWeight={500}
-                        component="div"
-                        noWrap
-                        sx={{
-                          color:
-                            currentChatId === chat.id ? "white" : "#0f172a",
-                        }}
-                      >
-                        {truncateTitle(chat.title)}
-                      </Typography>
+          groupChatsByDay(chats.filter((c) => c?.id)).map((group) => (
+            <Box key={group.title} sx={{ mb: 1.5 }}>
+              <Typography component="h2" sx={{ px: 1, py: 0.5, fontSize: type.xs, color: colors.subtle }}>{group.title}</Typography>
+              <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+                {group.chats.map((chat) => {
+                  const current = chat.id === currentChatId;
+                  const title = chat.title || "New chat";
+                  return (
+                    <Box component="li" key={chat.id} sx={{ display: "flex", alignItems: "center", borderRadius: `${radius.control}px`, backgroundColor: current ? colors.primaryTint : "transparent", "&:hover": { backgroundColor: current ? colors.primaryTint : colors.primarySoft } }}>
                       <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          mt: 0.5,
-                        }}
+                        component="button" type="button" onClick={() => onChatSelect(chat.id)} aria-current={current ? "page" : undefined}
+                        sx={{ flex: 1, minWidth: 0, textAlign: "left", border: 0, background: "none", cursor: "pointer", font: "inherit", fontSize: type.sm, fontWeight: current ? 700 : 400, color: colors.ink, py: 0.875, pl: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                       >
-                        <Typography
-                          variant="caption"
-                          component="div"
-                          sx={{
-                            color:
-                              currentChatId === chat.id
-                                ? "rgba(255, 255, 255, 0.8)"
-                                : "#64748b",
-                          }}
-                        >
-                          {formatDate(chat.updated_at)}
-                        </Typography>
-                        {chat.message_count > 0 && (
-                          <Chip
-                            size="small"
-                            label={chat.message_count}
-                            sx={{
-                              height: 18,
-                              fontSize: "0.7rem",
-                              backgroundColor:
-                                currentChatId === chat.id
-                                  ? "rgba(255, 255, 255, 0.2)"
-                                  : "#e2e8f0",
-                              color:
-                                currentChatId === chat.id ? "white" : "#64748b",
-                            }}
-                          />
-                        )}
+                        {title}
                       </Box>
+                      <IconButton size="small" aria-label={`Options for ${title}`} onClick={(e) => setMenu({ anchor: e.currentTarget, chat })} sx={{ mr: 0.25, color: colors.muted }}>
+                        <MoreHorizIcon fontSize="small" />
+                      </IconButton>
                     </Box>
-                    <IconButton
-                      size="small"
-                      onClick={(e) => handleMenuOpen(e, chat.id)}
-                      sx={{
-                        color: currentChatId === chat.id ? "white" : "#64748b",
-                        "&:hover": {
-                          backgroundColor:
-                            currentChatId === chat.id
-                              ? "rgba(255, 255, 255, 0.1)"
-                              : "#f1f5f9",
-                        },
-                      }}
-                    >
-                      <MoreVertIcon fontSize="small" />
-                    </IconButton>
-                  </ListItemButton>
-                </ListItem>
-              ))}{" "}
-          </List>
-        )}{" "}
-        {/* Action Menu */}
-        <Menu
-          anchorEl={anchorEl}
-          open={Boolean(anchorEl)}
-          onClose={handleMenuClose}
-          onClick={handleMenuClose}
-          PaperProps={{
-            elevation: 0,
-            sx: {
-              overflow: "visible",
-              filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.12))",
-              background: "#ffffff",
-              borderRadius: "8px",
-              mt: 1.5,
-              "& .MuiMenuItem-root": {
-                borderRadius: "4px",
-                mx: 0.5,
-                my: 0.25,
-              },
-            },
-          }}
-          transformOrigin={{ horizontal: "right", vertical: "top" }}
-          anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
-        >
-          <MenuItem onClick={handleEditTitle}>
-            <ListItemIcon>
-              <EditIcon fontSize="small" />
-            </ListItemIcon>
-            Rename
-          </MenuItem>
-          <MenuItem onClick={handleDelete} sx={{ color: "error.main" }}>
-            <ListItemIcon>
-              <DeleteIcon fontSize="small" sx={{ color: "error.main" }} />
-            </ListItemIcon>
-            Delete
-          </MenuItem>
-        </Menu>
-      </Box>{" "}
-      {/* Footer */}
-      <Box
-        sx={{
-          p: 2,
-          borderTop: "1px solid #e2e8f0",
-          background: "#f8fafc",
-        }}
-      >
-        <Typography
-          variant="caption"
-          sx={{
-            color: "#64748b",
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 1,
-          }}
-        >
-          💬 {chats.length} {chats.length !== 1 ? "chats" : "chat"}
-        </Typography>
+                  );
+                })}
+              </Box>
+            </Box>
+          ))
+        )}
       </Box>
+
+      <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
+        <MenuItem onClick={choose("rename")}>
+          <ListItemIcon><EditOutlinedIcon fontSize="small" /></ListItemIcon>
+          Rename
+        </MenuItem>
+        <MenuItem onClick={choose("delete")} sx={{ color: colors.risk }}>
+          <ListItemIcon><DeleteOutlineIcon fontSize="small" sx={{ color: colors.risk }} /></ListItemIcon>
+          Delete
+        </MenuItem>
+      </Menu>
     </Box>
   );
-};
+}
 
 ChatSidebar.propTypes = {
-  chats: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      title: PropTypes.string,
-      updated_at: PropTypes.string.isRequired,
-      message_count: PropTypes.number.isRequired,
-    })
-  ).isRequired,
-  currentChatId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  chats: PropTypes.array.isRequired,
+  currentChatId: PropTypes.number,
   onChatSelect: PropTypes.func.isRequired,
   onNewChat: PropTypes.func.isRequired,
-  onDeleteChat: PropTypes.func,
-  onEditChat: PropTypes.func,
+  onDeleteChat: PropTypes.func.isRequired,
+  onEditChat: PropTypes.func.isRequired,
   isLoading: PropTypes.bool,
-};
-
-ChatSidebar.defaultProps = {
-  currentChatId: null,
-  onDeleteChat: () => {},
-  onEditChat: () => {},
-  isLoading: false,
 };
 
 export default ChatSidebar;

@@ -64,14 +64,14 @@ const BlogCard = ({
         flexDirection: "column",
         cursor: "pointer",
         borderRadius: "8px",
-        border: "1px solid #E8EAED",
+        border: "1px solid #D5DFDE",
         boxShadow: "none",
         transition: "all 0.2s ease",
         backgroundColor: "#FFFFFF",
         "&:hover": {
           transform: "translateY(-2px)",
           boxShadow: "0 2px 8px rgba(44, 62, 80, 0.08)",
-          borderColor: "#D1D5DB",
+          borderColor: "#C3D0CE",
         },
       }}
       onClick={!showAdminActions ? handleCardClick : undefined}
@@ -105,13 +105,13 @@ const BlogCard = ({
             sx={{
               width: "100%",
               height: "200px",
-              bgcolor: "#ECFDF5",
+              bgcolor: "#E6F2F0",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Typography sx={{ color: "#10B981", fontWeight: 600 }}>
+            <Typography sx={{ color: "#0E6B66", fontWeight: 600 }}>
               No Image
             </Typography>
           </Box>
@@ -141,7 +141,7 @@ const BlogCard = ({
             overflow: "hidden",
             fontSize: "1rem",
             fontWeight: 600,
-            color: "#1E293B",
+            color: "#16302F",
           }}
         >
           {blog.title}
@@ -152,7 +152,7 @@ const BlogCard = ({
           variant="body2"
           sx={{
             mb: 2,
-            color: "#64748B",
+            color: "#4A5E5C",
             lineHeight: 1.6,
             display: "-webkit-box",
             WebkitLineClamp: 2,
@@ -171,13 +171,13 @@ const BlogCard = ({
               <Typography
                 variant="caption"
                 sx={{ 
-                  color: "#64748B", 
+                  color: "#4A5E5C", 
                   fontWeight: 500,
                 }}
               >
                 {blog.author_name}
               </Typography>
-              <Box sx={{ width: "4px", height: "4px", borderRadius: "50%", bgcolor: "#D1D5DB" }} />
+              <Box sx={{ width: "4px", height: "4px", borderRadius: "50%", bgcolor: "#C3D0CE" }} />
             </>
           )}
           
@@ -185,7 +185,7 @@ const BlogCard = ({
           <Typography
             variant="caption"
             sx={{ 
-              color: "#64748B", 
+              color: "#4A5E5C", 
               fontWeight: 500,
               display: "flex",
               alignItems: "center",
@@ -202,7 +202,7 @@ const BlogCard = ({
           
           {/* Separator */}
           {blog.tags?.length > 0 && (
-            <Box sx={{ width: "4px", height: "4px", borderRadius: "50%", bgcolor: "#D1D5DB" }} />
+            <Box sx={{ width: "4px", height: "4px", borderRadius: "50%", bgcolor: "#C3D0CE" }} />
           )}
           
           {/* Tags */}
@@ -214,11 +214,11 @@ const BlogCard = ({
                   label={tag}
                   size="small"
                   sx={{
-                    bgcolor: "#ECFDF5",
-                    color: "#10B981",
+                    bgcolor: "#E6F2F0",
+                    color: "#0E6B66",
                     fontSize: "0.7rem",
                     height: 20,
-                    border: "1px solid #D1FAE5",
+                    border: "1px solid #CFE6E3",
                     fontWeight: 600,
                   }}
                 />
@@ -228,8 +228,8 @@ const BlogCard = ({
                   label={`+${blog.tags.length - 2}`}
                   size="small"
                   sx={{
-                    bgcolor: "#F3F4F6",
-                    color: "#64748B",
+                    bgcolor: "#EDF2F2",
+                    color: "#4A5E5C",
                     fontSize: "0.7rem",
                     height: 20,
                   }}
@@ -250,10 +250,10 @@ const BlogCard = ({
               startIcon={<VisibilityIcon />}
               onClick={handleViewClick}
               sx={{
-                color: "#10B981",
+                color: "#0E6B66",
                 fontWeight: 600,
                 textTransform: "none",
-                "&:hover": { bgcolor: "#ECFDF5" },
+                "&:hover": { bgcolor: "#E6F2F0" },
               }}
             >
               View
@@ -263,10 +263,10 @@ const BlogCard = ({
                 size="small"
                 onClick={handleEditClick}
                 sx={{
-                  color: "#64748B",
+                  color: "#4A5E5C",
                   "&:hover": { 
-                    bgcolor: "#F1F5F9",
-                    color: "#10B981" 
+                    bgcolor: "#EDF2F2",
+                    color: "#0E6B66" 
                   },
                 }}
               >
@@ -276,10 +276,10 @@ const BlogCard = ({
                 size="small"
                 onClick={handleDeleteClick}
                 sx={{
-                  color: "#64748B",
+                  color: "#4A5E5C",
                   "&:hover": { 
-                    bgcolor: "#FEE2E2",
-                    color: "#EF4444" 
+                    bgcolor: "#FBEAE8",
+                    color: "#B42318" 
                   },
                 }}
               >

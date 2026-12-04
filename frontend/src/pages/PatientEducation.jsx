@@ -144,7 +144,7 @@ function PatientEducation() {
         {" "}
         <Box sx={{ py: 4 }}>
           <Box sx={{ textAlign: "center", mb: 6 }}>
-            <ArticleIcon sx={{ fontSize: "4rem", color: "#2563EB", mb: 2 }} />
+            <ArticleIcon sx={{ fontSize: "4rem", color: "#0E6B66", mb: 2 }} />
             <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
               Patient Education
             </Typography>
@@ -163,9 +163,9 @@ function PatientEducation() {
             sx={{
               mb: 6,
               p: 4,
-              backgroundColor: "#f8fafc",
+              backgroundColor: "#F5F8F8",
               borderRadius: "16px",
-              border: "1px solid #e2e8f0",
+              border: "1px solid #D5DFDE",
               textAlign: "center",
             }}
           >
@@ -181,7 +181,7 @@ function PatientEducation() {
                   sx={{
                     fontWeight: 700,
                     mb: 2,
-                    color: "#1e40af",
+                    color: "#0A5450",
                     textAlign: "center",
                   }}
                 >
@@ -191,7 +191,7 @@ function PatientEducation() {
                   variant="body1"
                   sx={{
                     mb: 3,
-                    color: "#64748b",
+                    color: "#4A5E5C",
                     lineHeight: 1.7,
                     textAlign: "center",
                   }}
@@ -212,24 +212,24 @@ function PatientEducation() {
                   <Chip
                     label="Evidence-Based"
                     sx={{
-                      backgroundColor: "#dbeafe",
-                      color: "#1e40af",
+                      backgroundColor: "#CFE6E3",
+                      color: "#0A5450",
                       fontWeight: 500,
                     }}
                   />
                   <Chip
                     label="AI-Powered"
                     sx={{
-                      backgroundColor: "#ecfdf5",
-                      color: "#059669",
+                      backgroundColor: "#E6F2F0",
+                      color: "#0A5450",
                       fontWeight: 500,
                     }}
                   />
                   <Chip
                     label="Expert Reviewed"
                     sx={{
-                      backgroundColor: "#fef3c7",
-                      color: "#d97706",
+                      backgroundColor: "#FBF1E3",
+                      color: "#A15C07",
                       fontWeight: 500,
                     }}
                   />
@@ -254,7 +254,7 @@ function PatientEducation() {
                   >
                     <Typography
                       variant="h3"
-                      sx={{ fontWeight: 700, color: "#2563EB", mb: 1 }}
+                      sx={{ fontWeight: 700, color: "#0E6B66", mb: 1 }}
                     >
                       9+
                     </Typography>
@@ -273,7 +273,7 @@ function PatientEducation() {
                   >
                     <Typography
                       variant="h3"
-                      sx={{ fontWeight: 700, color: "#059669", mb: 1 }}
+                      sx={{ fontWeight: 700, color: "#0A5450", mb: 1 }}
                     >
                       3+
                     </Typography>
@@ -292,7 +292,7 @@ function PatientEducation() {
                   >
                     <Typography
                       variant="h3"
-                      sx={{ fontWeight: 700, color: "#dc2626", mb: 1 }}
+                      sx={{ fontWeight: 700, color: "#B42318", mb: 1 }}
                     >
                       100%
                     </Typography>
@@ -327,7 +327,7 @@ function PatientEducation() {
           <Box>
             <Typography
               variant="h4"
-              sx={{ fontWeight: 600, mb: 3, color: "#1e40af" }}
+              sx={{ fontWeight: 600, mb: 3, color: "#0A5450" }}
             >
               Educational Resources
             </Typography>
@@ -369,7 +369,7 @@ function PatientEducation() {
                       width: "100%",
                       maxHeight: "200px",
                       minHeight: "200px",
-                      backgroundColor: "#f5f5f5",
+                      backgroundColor: "#EDF2F2",
                       transition: "transform 0.3s ease",
                       "&:hover": {
                         transform: "scale(1.02)",
@@ -396,8 +396,8 @@ function PatientEducation() {
                               sx={{
                                 mr: 0.5,
                                 mb: 0.5,
-                                backgroundColor: "#ecfdf5",
-                                color: "#059669",
+                                backgroundColor: "#E6F2F0",
+                                color: "#0A5450",
                                 fontSize: "0.75rem",
                               }}
                             />
@@ -426,10 +426,10 @@ function PatientEducation() {
                         variant="outlined"
                         startIcon={getIcon(resource.type)}
                         sx={{
-                          borderColor: "#2563EB",
-                          color: "#2563EB",
+                          borderColor: "#0E6B66",
+                          color: "#0E6B66",
                           "&:hover": {
-                            backgroundColor: "#2563EB",
+                            backgroundColor: "#0E6B66",
                             color: "white",
                           },
                         }}
@@ -448,7 +448,7 @@ function PatientEducation() {
                         <Typography
                           variant="caption"
                           sx={{
-                            color: "#6b7280",
+                            color: "#4A5E5C",
                             fontSize: "0.75rem",
                             fontWeight: 500,
                           }}
@@ -470,7 +470,7 @@ function PatientEducation() {
               p: 4,
               backgroundColor: "#ffffff",
               borderRadius: "20px",
-              border: "2px solid #e2e8f0",
+              border: "2px solid #D5DFDE",
               boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
             }}
           >
@@ -480,7 +480,7 @@ function PatientEducation() {
                 fontWeight: 700,
                 mb: 3,
                 textAlign: "center",
-                color: "#1e40af",
+                color: "#0A5450",
               }}
             >
               Quick Health Tips
@@ -494,8 +494,8 @@ function PatientEducation() {
                       width: 60,
                       height: 60,
                       borderRadius: "50%",
-                      backgroundColor: "#f0f9ff",
-                      border: "2px solid #2563EB",
+                      backgroundColor: "#E6F2F0",
+                      border: "2px solid #0E6B66",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -510,7 +510,7 @@ function PatientEducation() {
                     sx={{
                       fontWeight: 600,
                       mb: 1,
-                      color: "#1e40af",
+                      color: "#0A5450",
                     }}
                   >
                     Prevention First
@@ -518,7 +518,7 @@ function PatientEducation() {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: "#374151",
+                      color: "#16302F",
                       lineHeight: 1.5,
                     }}
                   >
@@ -534,8 +534,8 @@ function PatientEducation() {
                       width: 60,
                       height: 60,
                       borderRadius: "50%",
-                      backgroundColor: "#ecfdf5",
-                      border: "2px solid #059669",
+                      backgroundColor: "#E6F2F0",
+                      border: "2px solid #0A5450",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -550,7 +550,7 @@ function PatientEducation() {
                     sx={{
                       fontWeight: 600,
                       mb: 1,
-                      color: "#059669",
+                      color: "#0A5450",
                     }}
                   >
                     Healthy Diet
@@ -558,7 +558,7 @@ function PatientEducation() {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: "#374151",
+                      color: "#16302F",
                       lineHeight: 1.5,
                     }}
                   >
@@ -574,8 +574,8 @@ function PatientEducation() {
                       width: 60,
                       height: 60,
                       borderRadius: "50%",
-                      backgroundColor: "#fef3c7",
-                      border: "2px solid #d97706",
+                      backgroundColor: "#FBF1E3",
+                      border: "2px solid #A15C07",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -590,7 +590,7 @@ function PatientEducation() {
                     sx={{
                       fontWeight: 600,
                       mb: 1,
-                      color: "#d97706",
+                      color: "#A15C07",
                     }}
                   >
                     Regular Checkups
@@ -598,7 +598,7 @@ function PatientEducation() {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: "#374151",
+                      color: "#16302F",
                       lineHeight: 1.5,
                     }}
                   >
@@ -615,7 +615,7 @@ function PatientEducation() {
                       height: 60,
                       borderRadius: "50%",
                       backgroundColor: "#fdf2f8",
-                      border: "2px solid #dc2626",
+                      border: "2px solid #B42318",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -630,7 +630,7 @@ function PatientEducation() {
                     sx={{
                       fontWeight: 600,
                       mb: 1,
-                      color: "#dc2626",
+                      color: "#B42318",
                     }}
                   >
                     Avoid Risk Factors
@@ -638,7 +638,7 @@ function PatientEducation() {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: "#374151",
+                      color: "#16302F",
                       lineHeight: 1.5,
                     }}
                   >
@@ -655,10 +655,10 @@ function PatientEducation() {
               mt: 6,
               mb: 6,
               p: 4,
-              background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+              background: "linear-gradient(135deg, #0E6B66 0%, #0A5450 100%)",
               borderRadius: "20px",
               color: "white",
-              boxShadow: "0 8px 32px rgba(16, 185, 129, 0.25)",
+              boxShadow: "0 8px 32px rgba(14, 107, 102, 0.25)",
             }}
           >
             <Grid container spacing={4} alignItems="center">
@@ -724,7 +724,7 @@ function PatientEducation() {
                   size="large"
                   sx={{
                     backgroundColor: "white",
-                    color: "#059669",
+                    color: "#0A5450",
                     px: 4,
                     py: 2,
                     borderRadius: "12px",
@@ -733,7 +733,7 @@ function PatientEducation() {
                     fontWeight: 600,
                     boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                     "&:hover": {
-                      backgroundColor: "#f8fafc",
+                      backgroundColor: "#F5F8F8",
                       transform: "translateY(-2px)",
                       boxShadow: "0 6px 20px rgba(0,0,0,0.2)",
                     },
@@ -764,13 +764,13 @@ function PatientEducation() {
               px: 4,
               backgroundColor: "white",
               borderRadius: "16px",
-              border: "2px solid #e2e8f0",
+              border: "2px solid #D5DFDE",
               boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
             }}
           >
             <Typography
               variant="h4"
-              sx={{ fontWeight: 700, mb: 2, color: "#1e40af" }}
+              sx={{ fontWeight: 700, mb: 2, color: "#0A5450" }}
             >
               Need Personalized Healthcare?
             </Typography>
@@ -786,7 +786,7 @@ function PatientEducation() {
               variant="contained"
               size="large"
               sx={{
-                backgroundColor: "#2563EB",
+                backgroundColor: "#0E6B66",
                 px: 4,
                 py: 1.5,
                 borderRadius: "12px",
@@ -794,7 +794,7 @@ function PatientEducation() {
                 fontSize: "1.1rem",
                 fontWeight: 600,
                 "&:hover": {
-                  backgroundColor: "#1d4ed8",
+                  backgroundColor: "#0A5450",
                 },
               }}
               onClick={() => navigate("/diagnosis")}

@@ -159,7 +159,7 @@ const LogsViewer = () => {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#F8F9FA" }}>
+    <Box sx={{ minHeight: "100vh", backgroundColor: "#F5F8F8" }}>
       <AdminNavBar />
 
       <Container maxWidth="xl" sx={{ py: 4 }}>

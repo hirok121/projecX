@@ -12,7 +12,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import DiseaseTable from "../../components/admin/disease/DiseaseTable";
 import DiseaseDialog from "../../components/admin/disease/DiseaseDialog";
 import ClassifierTable from "../../components/admin/classifier/ClassifierTable";
-import ClassifierWizard from "../../components/admin/classifier/ClassifierWizard";
+import ModelDialog from "../../components/admin/classifier/ModelDialog";
 import { useDiseaseManagement } from "../../hooks/useDiseaseManagement";
 import { useClassifierManagement } from "../../hooks/useClassifierManagement";
 
@@ -35,9 +35,6 @@ function AdminDiseaseUpload() {
     if (result.success) {
       setMessage(result.message);
       setMessageType("success");
-    } else {
-      setMessage(result.error);
-      setMessageType("error");
     }
   };
 
@@ -63,12 +60,33 @@ function AdminDiseaseUpload() {
     }
   };
 
-  const handleClassifierSubmit = async () => {
-    // Reload classifiers after wizard completes
-    await classifierManager.loadClassifiers();
-    const isEditMode = !!classifierManager.editingClassifier;
-    setMessage(isEditMode ? "Classifier updated successfully" : "Classifier created successfully");
-    setMessageType("success");
+  // A disease's data types come from its models, so reload both after model changes.
+  const reloadAll = () => {
+    classifierManager.loadClassifiers();
+    diseaseManager.loadDiseases();
+  };
+
+  const handleClassifierSaved = ({ created, warnings }) => {
+    classifierManager.closeDialog();
+    reloadAll();
+    const saved = created ? "Classifier created" : "Classifier saved";
+    // e.g. model pickled with another scikit-learn version than the server's
+    setMessage(warnings.length > 0 ? `${saved}, with warnings: ${warnings.join(" | ")}` : saved);
+    setMessageType(warnings.length > 0 ? "warning" : "success");
+  };
+
+  // changed: something was saved before the dialog was closed (e.g. the upload then failed)
+  const handleClassifierClose = (changed) => {
+    classifierManager.closeDialog();
+    if (changed) reloadAll();
+  };
+
+  const handleClassifierEdit = async (classifier) => {
+    const result = await classifierManager.openDialog(classifier);
+    if (!result.success) {
+      setMessage(result.error);
+      setMessageType("error");
+    }
   };
 
   const handleClassifierDelete = async (classifierId) => {
@@ -84,6 +102,7 @@ function AdminDiseaseUpload() {
 
   const handleClassifierToggleActive = async (classifierId) => {
     const result = await classifierManager.toggleActive(classifierId);
+    diseaseManager.loadDiseases();
     if (result.success) {
       setMessage(result.message);
       setMessageType("success");
@@ -107,19 +126,19 @@ function AdminDiseaseUpload() {
       <Box
         sx={{
           minHeight: "100vh",
-          backgroundColor: "#F8F9FA",
+          backgroundColor: "#F5F8F8",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <CircularProgress sx={{ color: "#10B981" }} />
+        <CircularProgress sx={{ color: "#0E6B66" }} />
       </Box>
     );
   }
 
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#F8F9FA" }}>
+    <Box sx={{ minHeight: "100vh", backgroundColor: "#F5F8F8" }}>
       <AdminNavbar />
 
       <Container maxWidth="xl" sx={{ py: 6 }}>
@@ -127,7 +146,7 @@ function AdminDiseaseUpload() {
         <Box sx={{ mb: 5 }}>
           <Typography
             variant="h3"
-            sx={{ fontWeight: 600, color: "#2C3E50", mb: 1 }}
+            sx={{ fontWeight: 600, color: "#16302F", mb: 1 }}
           >
             Disease & Classifier Management
           </Typography>
@@ -148,13 +167,13 @@ function AdminDiseaseUpload() {
               onClick={() => setViewMode("diseases")}
               sx={{
                 backgroundColor:
-                  viewMode === "diseases" ? "#10B981" : "transparent",
-                borderColor: "#10B981",
-                color: viewMode === "diseases" ? "white" : "#10B981",
+                  viewMode === "diseases" ? "#0E6B66" : "transparent",
+                borderColor: "#0E6B66",
+                color: viewMode === "diseases" ? "white" : "#0E6B66",
                 "&:hover": {
                   backgroundColor:
-                    viewMode === "diseases" ? "#059669" : "#ECFDF5",
-                  borderColor: "#059669",
+                    viewMode === "diseases" ? "#0A5450" : "#E6F2F0",
+                  borderColor: "#0A5450",
                 },
               }}
             >
@@ -165,13 +184,13 @@ function AdminDiseaseUpload() {
               onClick={() => setViewMode("classifiers")}
               sx={{
                 backgroundColor:
-                  viewMode === "classifiers" ? "#10B981" : "transparent",
-                borderColor: "#10B981",
-                color: viewMode === "classifiers" ? "white" : "#10B981",
+                  viewMode === "classifiers" ? "#0E6B66" : "transparent",
+                borderColor: "#0E6B66",
+                color: viewMode === "classifiers" ? "white" : "#0E6B66",
                 "&:hover": {
                   backgroundColor:
-                    viewMode === "classifiers" ? "#059669" : "#ECFDF5",
-                  borderColor: "#059669",
+                    viewMode === "classifiers" ? "#0A5450" : "#E6F2F0",
+                  borderColor: "#0A5450",
                 },
               }}
             >
@@ -183,11 +202,11 @@ function AdminDiseaseUpload() {
               startIcon={<Refresh />}
               onClick={handleRefresh}
               sx={{
-                borderColor: "#10B981",
-                color: "#10B981",
+                borderColor: "#0E6B66",
+                color: "#0E6B66",
                 "&:hover": {
-                  borderColor: "#059669",
-                  backgroundColor: "#ECFDF5",
+                  borderColor: "#0A5450",
+                  backgroundColor: "#E6F2F0",
                 },
               }}
             >
@@ -222,7 +241,7 @@ function AdminDiseaseUpload() {
           <ClassifierTable
             classifiers={classifierManager.classifiers}
             diseases={diseaseManager.diseases}
-            onEdit={classifierManager.openDialog}
+            onEdit={handleClassifierEdit}
             onDelete={handleClassifierDelete}
             onToggleActive={handleClassifierToggleActive}
           />
@@ -237,17 +256,17 @@ function AdminDiseaseUpload() {
           onChange={diseaseManager.setFormData}
           onSubmit={handleDiseaseSubmit}
           loading={diseaseManager.loading}
+          error={diseaseManager.formError}
         />
 
-        {/* Classifier Wizard */}
-        <ClassifierWizard
-          open={classifierManager.dialogOpen}
-          onClose={classifierManager.closeDialog}
-          classifier={classifierManager.editingClassifier}
-          diseases={diseaseManager.diseases}
-          onSubmit={handleClassifierSubmit}
-          loading={classifierManager.loading}
-        />
+        {classifierManager.dialogOpen && (
+          <ModelDialog
+            model={classifierManager.editingClassifier}
+            diseases={diseaseManager.diseases}
+            onClose={handleClassifierClose}
+            onSaved={handleClassifierSaved}
+          />
+        )}
       </Container>
     </Box>
   );

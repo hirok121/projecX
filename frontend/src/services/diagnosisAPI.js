@@ -6,23 +6,10 @@
 import api from "./api";
 import logger from '../utils/logger';
 
-const API_BASE = "/diagnosis";
-
 export const diagnosisAPI = {
   // ============ Prediction ============
 
-  // Create prediction/diagnosis
-  predict: async (diagnosisData) => {
-    try {
-      const response = await api.post("/diagnosis/", diagnosisData);
-      return response.data;
-    } catch (error) {
-      logger.error("Error creating prediction:", error);
-      throw error;
-    }
-  },
-
-  // Create prediction with image file (for image-based classifiers)
+  // Create a diagnosis. Form data: classifier_id, patient details, then input_data or input_file
   predictWithImage: async (formData) => {
     try {
       const response = await api.post("/diagnosis/", formData, {
@@ -78,94 +65,6 @@ export const diagnosisAPI = {
       return response.data;
     } catch (error) {
       logger.error("Error fetching all diagnoses (admin):", error);
-      throw error;
-    }
-  },
-
-  // ============ Search & Query ============
-
-  // Search diagnoses
-  searchDiagnoses: async (filters) => {
-    try {
-      const params = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value !== null && value !== undefined && value !== "") {
-          params.append(key, value);
-        }
-      });
-      const response = await api.get(`/diagnosis/search/?${params}`);
-      return response.data;
-    } catch (error) {
-      logger.error("Error searching diagnoses:", error);
-      throw error;
-    }
-  },
-
-  // Admin search diagnoses (all users)
-  adminSearchDiagnoses: async (filters) => {
-    try {
-      const params = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value !== null && value !== undefined && value !== "") {
-          params.append(key, value);
-        }
-      });
-      const response = await api.get(`/diagnosis/admin/search/?${params}`);
-      return response.data;
-    } catch (error) {
-      logger.error("Error admin searching diagnoses:", error);
-      throw error;
-    }
-  },
-
-  // ============ Statistics & Analytics ============
-
-  // Get quick stats
-  getQuickStats: async () => {
-    try {
-      const response = await api.get("/diagnosis/stats/");
-      return response.data;
-    } catch (error) {
-      logger.error("Error fetching quick stats:", error);
-      throw error;
-    }
-  },
-
-  // Get user analytics
-  getUserAnalytics: async () => {
-    try {
-      const response = await api.get("/diagnosis/analytics/user/");
-      return response.data;
-    } catch (error) {
-      logger.error("Error fetching user analytics:", error);
-      throw error;
-    }
-  },
-
-  // ============ Export Functions ============
-
-  // Export to CSV
-  exportCSV: async () => {
-    try {
-      const response = await api.get("/diagnosis/export/csv/", {
-        responseType: "blob",
-      });
-      return response;
-    } catch (error) {
-      logger.error("Error exporting CSV:", error);
-      throw error;
-    }
-  },
-
-  // Export to Excel
-  exportExcel: async () => {
-    try {
-      const response = await api.get("/diagnosis/export/excel/", {
-        responseType: "blob",
-      });
-      return response;
-    } catch (error) {
-      logger.error("Error exporting Excel:", error);
       throw error;
     }
   },

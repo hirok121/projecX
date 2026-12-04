@@ -23,7 +23,7 @@ class Chat(Base):
     is_pinned = Column(Boolean, default=False)    # For important chats
     
     # AI model settings (optional, for different models per chat)
-    model_name = Column(String(100), nullable=True, default="llama-3.3-70b-versatile")
+    model_name = Column(String(100), nullable=True, default="gemini-3.5-flash")
     temperature = Column(String(10), nullable=True, default="0.7")  # Store as string for flexibility
     
     # Timestamps

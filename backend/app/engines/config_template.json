@@ -1,15 +1,13 @@
 {
   "_comment": "General Image Engine Configuration Template",
-  "_description": "Copy this template to your model directory and adjust the values",
+  "_description": "Copy this template to your model directory and adjust the values. Keys starting with _ are ignored.",
 
   "framework": "tensorflow",
-  "_framework_options": ["tensorflow", "pytorch", "onnx"],
+  "_framework_options": ["tensorflow", "onnx", "pytorch"],
+  "_framework_note": "pytorch needs a TorchScript file and torch installed on the server; exporting to ONNX is preferred",
 
   "modality": "image",
-  "_modality_note": "Optional: describes the image type (e.g., 'mri', 'xray', 'ct', 'photo')",
-
   "task": "classification",
-  "_task_note": "Currently only 'classification' is supported",
 
   "input": {
     "height": 224,
@@ -17,65 +15,52 @@
     "channels": 3,
     "_channels_note": "1 for grayscale, 3 for RGB/BGR",
     "color_mode": "rgb",
-    "_color_mode_options": ["rgb", "bgr", "grayscale"]
+    "_color_mode_options": ["rgb", "bgr", "grayscale"],
+    "_color_mode_note": "Channel order the model was TRAINED on. Images are read as RGB; 'bgr' only if training used cv2.imread without conversion",
+    "layout": "nhwc",
+    "_layout_options": ["nhwc", "nchw"],
+    "_layout_note": "Optional. Default: nhwc for tensorflow, nchw for pytorch, read from the model input shape for onnx"
   },
 
   "preprocessing": {
     "type": "scale",
-    "_type_options": ["scale", "z", "standard", "none"],
+    "_type_options": ["scale", "mean_std", "z", "none"],
     "_type_descriptions": {
-      "scale": "Divide by 255 to get [0,1] range",
-      "z": "Z-score normalization (mean=0, std=1)",
-      "standard": "Same as z-score",
-      "none": "No preprocessing"
-    }
+      "scale": "Divide by the image's max value (255 for 8-bit) to get [0,1]",
+      "mean_std": "Scale to [0,1], then (x - mean) / std per channel; needs 'mean' and 'std' lists",
+      "z": "Per-image z-score: (x - image mean) / image std ('standard' is the same)",
+      "none": "Raw pixel values"
+    },
+    "_mean_std_example_imagenet": { "type": "mean_std", "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225] }
   },
 
   "output": {
-    "type": "probabilities",
     "class_names": ["Class1", "Class2", "Class3"],
-    "_class_names_note": "List class names in the same order as model output"
+    "_class_names_note": "In the same order as the model outputs",
+    "activation": "none",
+    "_activation_options": ["none", "softmax", "sigmoid"],
+    "_activation_note": "'none' if the model already outputs probabilities (e.g. Keras softmax layer); 'softmax' for logits (typical PyTorch); 'sigmoid' for a single binary output"
   },
 
   "_examples": {
     "tensorflow_example": {
       "framework": "tensorflow",
-      "input": {
-        "height": 224,
-        "width": 224,
-        "channels": 3,
-        "color_mode": "rgb"
-      },
+      "input": { "height": 224, "width": 224, "channels": 3, "color_mode": "rgb" },
       "preprocessing": { "type": "scale" },
-      "output": { "type": "probabilities", "class_names": ["cat", "dog"] }
+      "output": { "class_names": ["cat", "dog"] }
     },
-    "pytorch_example": {
-      "framework": "pytorch",
-      "input": {
-        "height": 256,
-        "width": 256,
-        "channels": 3,
-        "color_mode": "rgb"
-      },
-      "preprocessing": { "type": "standard" },
-      "output": {
-        "type": "probabilities",
-        "class_names": ["normal", "abnormal"]
-      }
-    },
-    "onnx_example": {
+    "onnx_from_pytorch_example": {
       "framework": "onnx",
-      "input": {
-        "height": 128,
-        "width": 128,
-        "channels": 1,
-        "color_mode": "grayscale"
-      },
-      "preprocessing": { "type": "z" },
-      "output": {
-        "type": "probabilities",
-        "class_names": ["negative", "positive"]
-      }
+      "input": { "height": 224, "width": 224, "channels": 3, "color_mode": "rgb", "layout": "nchw" },
+      "preprocessing": { "type": "mean_std", "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225] },
+      "output": { "class_names": ["normal", "abnormal"], "activation": "softmax" }
+    },
+    "binary_sigmoid_example": {
+      "framework": "tensorflow",
+      "input": { "height": 128, "width": 128, "channels": 1, "color_mode": "grayscale" },
+      "preprocessing": { "type": "scale" },
+      "output": { "class_names": ["negative", "positive"], "activation": "none" },
+      "_note": "A single output is read as P(class_names[1])"
     }
   }
 }

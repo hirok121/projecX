@@ -7,7 +7,6 @@ import {
   Chip,
   InputAdornment,
   CircularProgress,
-  Pagination,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
@@ -21,12 +20,9 @@ import logger from "../../utils/logger";
 function DiagnosisMain() {
   const navigate = useNavigate();
   const [diseases, setDiseases] = useState([]);
-  const [filteredDiseases, setFilteredDiseases] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const itemsPerPage = 8;
 
   const categories = DIAGNOSIS_CATEGORIES;
 
@@ -36,7 +32,6 @@ function DiagnosisMain() {
       setLoading(true);
       const response = await diseaseAPI.getDiseases();
       setDiseases(response.data || response);
-      setFilteredDiseases(response.data || response);
     } catch (error) {
       logger.error("Error fetching diseases:", error);
     } finally {
@@ -44,61 +39,30 @@ function DiagnosisMain() {
     }
   };
 
-  const filterDiseases = () => {
-    let filtered = diseases;
-
-    // Filter by category
-    if (category !== "all" && category !== "All") {
-      filtered = filtered.filter(
-        (disease) => disease.category.toLowerCase() === category.toLowerCase()
-      );
-    }
-
-    // Filter by search
-    if (search.trim()) {
-      const searchLower = search.toLowerCase();
-      filtered = filtered.filter(
-        (disease) =>
-          disease.name.toLowerCase().includes(searchLower) ||
-          disease.description?.toLowerCase().includes(searchLower)
-      );
-    }
-
-    setFilteredDiseases(filtered);
-  };
-
-    useEffect(() => {
+  useEffect(() => {
     fetchDiseases();
   }, []);
 
-  useEffect(() => {
-    filterDiseases();
-    setPage(1); // Reset to first page when filters change
-  }, [search, category, diseases, filterDiseases]);
-
+  const searchLower = search.trim().toLowerCase();
+  const filteredDiseases = diseases.filter(
+    (disease) =>
+      (category.toLowerCase() === "all" ||
+        disease.category?.toLowerCase() === category.toLowerCase()) &&
+      (!searchLower ||
+        disease.name.toLowerCase().includes(searchLower) ||
+        disease.description?.toLowerCase().includes(searchLower))
+  );
 
   const handleCategoryChange = (selectedCategory) => {
     setCategory(selectedCategory);
   };
 
-  const handlePageChange = (event, value) => {
-    setPage(value);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   const handleDiseaseClick = (disease) => {
-    navigate(`/diagnosis/${disease.id}/modality`);
+    navigate(`/diagnosis/${disease.id}/models`);
   };
-
-  // Paginate filtered diseases
-  const totalPages = Math.ceil(filteredDiseases.length / itemsPerPage);
-  const paginatedDiseases = filteredDiseases.slice(
-    (page - 1) * itemsPerPage,
-    page * itemsPerPage
-  );
 
   return (
-    <Box sx={{ backgroundColor: "#F8F9FA", minHeight: "100vh" }}>
+    <Box sx={{ backgroundColor: "#F5F8F8", minHeight: "100vh" }}>
       <NavBar />
 
       <Container maxWidth="xl" sx={{ py: 6 }}>
@@ -107,7 +71,7 @@ function DiagnosisMain() {
           <Typography
             variant="h3"
             gutterBottom
-            sx={{ fontWeight: 600, color: "#2C3E50", mb: 1 }}
+            sx={{ fontWeight: 600, color: "#16302F", mb: 1 }}
           >
             Disease Diagnosis Platform
           </Typography>
@@ -159,17 +123,17 @@ function DiagnosisMain() {
                   borderRadius: 1,
                   backgroundColor:
                     category === cat || (category === "all" && cat === "All")
-                      ? "#10B981"
+                      ? "#0E6B66"
                       : "white",
                   color:
                     category === cat || (category === "all" && cat === "All")
                       ? "white"
-                      : "#5D6D7E",
+                      : "#4A5E5C",
                   "&:hover": {
                     backgroundColor:
                       category === cat || (category === "all" && cat === "All")
-                        ? "#059669"
-                        : "#ECFDF5",
+                        ? "#0A5450"
+                        : "#E6F2F0",
                   },
                 }}
               />
@@ -196,7 +160,7 @@ function DiagnosisMain() {
         {/* Disease Grid */}
         {!loading && filteredDiseases.length > 0 && (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-            {paginatedDiseases.map((disease) => (
+            {filteredDiseases.map((disease) => (
               <Box
                 key={disease.id}
                 sx={{
@@ -218,41 +182,6 @@ function DiagnosisMain() {
           </Box>
         )}
 
-        {/* Pagination */}
-        {!loading && filteredDiseases.length > 0 && totalPages > 1 && (
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              mt: 6,
-              mb: 4,
-            }}
-          >
-            <Pagination
-              count={totalPages}
-              page={page}
-              onChange={handlePageChange}
-              color="primary"
-              size="large"
-              sx={{
-                "& .MuiPaginationItem-root": {
-                  color: "#5D6D7E",
-                  "&.Mui-selected": {
-                    backgroundColor: "#10B981",
-                    color: "white",
-                    "&:hover": {
-                      backgroundColor: "#059669",
-                    },
-                  },
-                  "&:hover": {
-                    backgroundColor: "#ECFDF5",
-                  },
-                },
-              }}
-            />
-          </Box>
-        )}
-
         {/* About Section */}
         <Box
           sx={{
@@ -262,7 +191,7 @@ function DiagnosisMain() {
             px: 4,
             backgroundColor: "white",
             borderRadius: 3,
-            border: "1px solid #E8EAED",
+            border: "1px solid #D5DFDE",
             textAlign: "center",
           }}
         >
@@ -270,7 +199,7 @@ function DiagnosisMain() {
             variant="h4"
             sx={{
               fontWeight: 600,
-              color: "#2C3E50",
+              color: "#16302F",
               mb: 3,
             }}
           >
@@ -279,7 +208,7 @@ function DiagnosisMain() {
           <Typography
             variant="body1"
             sx={{
-              color: "#5D6D7E",
+              color: "#4A5E5C",
               mb: 4,
               maxWidth: 800,
               mx: "auto",
@@ -304,7 +233,7 @@ function DiagnosisMain() {
             <Box sx={{ textAlign: "center" }}>
               <Typography
                 variant="h3"
-                sx={{ fontWeight: 700, color: "#10B981", mb: 1 }}
+                sx={{ fontWeight: 700, color: "#0E6B66", mb: 1 }}
               >
                 15+
               </Typography>
@@ -315,7 +244,7 @@ function DiagnosisMain() {
             <Box sx={{ textAlign: "center" }}>
               <Typography
                 variant="h3"
-                sx={{ fontWeight: 700, color: "#10B981", mb: 1 }}
+                sx={{ fontWeight: 700, color: "#0E6B66", mb: 1 }}
               >
                 50+
               </Typography>
@@ -326,7 +255,7 @@ function DiagnosisMain() {
             <Box sx={{ textAlign: "center" }}>
               <Typography
                 variant="h3"
-                sx={{ fontWeight: 700, color: "#10B981", mb: 1 }}
+                sx={{ fontWeight: 700, color: "#0E6B66", mb: 1 }}
               >
                 95%+
               </Typography>

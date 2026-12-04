@@ -1,726 +1,574 @@
-import { useState, useEffect } from "react";
-import {
-  Container,
-  Typography,
-  Box,
-  Grid,
-  Card,
-  CardContent,
-  Chip,
-  CircularProgress,
-  Button,
-  Alert,
-  Paper,
-} from "@mui/material";
+import { useState, useEffect, useRef } from "react";
+import PropTypes from "prop-types";
+import { Box, Button, CircularProgress, Alert, Link, Typography } from "@mui/material";
 import { useParams, useNavigate } from "react-router-dom";
+import PrintIcon from "@mui/icons-material/Print";
+import { keyframes } from "@emotion/react";
+import RangeGauge from "../../components/diagnosis/RangeGauge";
 import { diagnosisAPI } from "../../services/diagnosisAPI";
+import { classifierAPI } from "../../services/classifierAPI";
 import { notificationAPI } from "../../services/notificationAPI";
 import NavBar from "../../components/layout/NavBar";
-import HomeIcon from "@mui/icons-material/Home";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
-import PrintIcon from "@mui/icons-material/Print";
-import ArticleIcon from "@mui/icons-material/Article";
-import LinkIcon from "@mui/icons-material/Link";
-import ScienceIcon from "@mui/icons-material/Science";
-import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
-import ImageIcon from "@mui/icons-material/Image";
-import logger from "../../utils/logger";
 import Footer from "../../components/landingPageComponents/Footer.jsx";
+import logger from "../../utils/logger";
+import { colors, radius, type, tabularNums } from "../../theme/tokens";
+import {
+  formatProbability,
+  formatDateTime,
+  flagValue,
+  isReassuringClass,
+  UNCERTAIN_BELOW,
+} from "../../utils/resultFormat";
+
+// The one orchestrated motion on the page: bars grow from zero when the result appears.
+const grow = keyframes`
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+`;
+
+const POLL_MS = 1500;
+const POLL_LIMIT = 80; // ~2 minutes, then ask the user to refresh
+
+const page = { maxWidth: 760, mx: "auto", px: { xs: 2, sm: 3 } };
+const sectionTitle = {
+  fontSize: type.md,
+  fontWeight: 700,
+  color: colors.ink,
+  mb: 1.5,
+};
 
 function ResultsPage() {
   const { predictionId } = useParams();
   const navigate = useNavigate();
   const [diagnosis, setDiagnosis] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [classifier, setClassifier] = useState(null);
   const [error, setError] = useState(null);
-  const [imageError, setImageError] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const polls = useRef(0);
 
-  const fetchDiagnosis = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await diagnosisAPI.getDiagnosis(predictionId);
-      setDiagnosis(response);
-
-      // Mark related notifications as read
-      await markRelatedNotificationsAsRead(predictionId);
-    } catch (err) {
-      logger.error("Error fetching diagnosis:", err);
-      setError(
-        err.response?.data?.detail || "Failed to load diagnosis results"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const markRelatedNotificationsAsRead = async (diagnosisId) => {
-    try {
-      // Fetch all unread notifications
-      const notifications = await notificationAPI.getNotifications({
-        is_read: false,
-        limit: 100,
-      });
-
-      // Find notifications related to this diagnosis
-      const relatedNotifications = notifications.filter(
-        (n) => n.diagnosis_id === parseInt(diagnosisId)
-      );
-
-      // Mark each related notification as read
-      for (const notification of relatedNotifications) {
-        try {
-          await notificationAPI.markAsRead(notification.id);
-          logger.info(`Marked notification ${notification.id} as read`);
-        } catch (error) {
-          logger.error(
-            `Failed to mark notification ${notification.id} as read:`,
-            error
-          );
-        }
-      }
-    } catch (error) {
-      // Don't fail the page load if notification marking fails
-      logger.error("Failed to mark related notifications as read:", error);
-    }
-  };
-
+  // Load the diagnosis, and keep polling while it is still being processed.
   useEffect(() => {
-    if (predictionId) {
-      fetchDiagnosis();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    let timer;
+    polls.current = 0;
+
+    const load = async () => {
+      try {
+        const data = await diagnosisAPI.getDiagnosis(predictionId);
+        if (cancelled) return;
+        setDiagnosis(data);
+        const status = data.status?.toLowerCase();
+        if (status === "pending" || status === "processing") {
+          polls.current += 1;
+          if (polls.current < POLL_LIMIT) timer = setTimeout(load, POLL_MS);
+          else setTimedOut(true);
+        } else {
+          markRelatedNotificationsAsRead(predictionId);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        logger.error("Error fetching diagnosis:", err);
+        setError(
+          err.response?.status === 404
+            ? "This result doesn't exist, or it belongs to another account."
+            : "The result couldn't be loaded. Check your connection and refresh the page."
+        );
+      }
+    };
+
+    setDiagnosis(null);
+    setError(null);
+    setTimedOut(false);
+    load();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [predictionId]);
 
-  const getModalityLabel = (modality) => {
-    const labels = {
-      mri: "MRI",
-      ct: "CT Scan",
-      xray: "X-Ray",
-      tabular: "Lab Data",
-    };
-    return labels[modality?.toLowerCase()] || modality?.toUpperCase();
-  };
+  // Units, reference ranges and model facts come from the classifier.
+  useEffect(() => {
+    if (!diagnosis?.classifier_id) return;
+    classifierAPI
+      .getClassifier(diagnosis.classifier_id)
+      .then(setClassifier)
+      .catch((err) => logger.error("Could not load classifier details:", err));
+  }, [diagnosis?.classifier_id]);
 
-  const getStatusColor = (status) => {
-    const colors = {
-      completed: "success",
-      pending: "warning",
-      processing: "info",
-      failed: "error",
-    };
-    return colors[status?.toLowerCase()] || "default";
-  };
-
-  const handleNewPrediction = () => {
-    navigate("/diagnosis");
-  };
-
-  const handleHome = () => {
-    navigate("/");
-  };
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  if (loading) {
-    return (
-      <Box sx={{ backgroundColor: "#F0F4F8", minHeight: "100vh" }}>
-        <NavBar />
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            alignItems: "center",
-            height: "80vh",
-            gap: 2,
-          }}
-        >
-          <CircularProgress size={60} />
-          <Typography variant="h6" color="text.secondary">
-            Loading diagnosis results...
-          </Typography>
-        </Box>
-      </Box>
-    );
-  }
-
-  if (error || !diagnosis) {
-    return (
-      <Box sx={{ backgroundColor: "#F0F4F8", minHeight: "100vh" }}>
-        <NavBar />
-        <Container maxWidth="lg" sx={{ py: 4 }}>
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error || "Diagnosis not found"}
-          </Alert>
-          <Button
-            variant="contained"
-            onClick={handleNewPrediction}
-            sx={{ mt: 2 }}
-          >
-            New Prediction
-          </Button>
-        </Container>
-      </Box>
-    );
-  }
-
-  const getProbabilityColor = (probability) => {
-    if (probability >= 0.7) return "error";
-    if (probability >= 0.5) return "warning";
-    return "success";
-  };
-
-  const sortedProbabilities = diagnosis?.probabilities
-    ? Object.entries(diagnosis.probabilities).sort(([, a], [, b]) => b - a)
-    : [];
+  const status = diagnosis?.status?.toLowerCase();
 
   return (
-    <Box sx={{ backgroundColor: "#F0F4F8", minHeight: "100vh" }}>
-      <NavBar />
+    <Box sx={{ backgroundColor: colors.surface, minHeight: "100vh" }}>
+      <Box className="no-print">
+        <NavBar />
+      </Box>
 
-      <Container
-        maxWidth="xl"
-        sx={{ py: 3, px: { xs: 2, sm: 4, md: 8, lg: 12 } }}
-      >
-        {/* Compact Header */}
-        <Box sx={{ textAlign: "center", mb: 3 }}>
-          <Typography
-            variant="h4"
-            sx={{ fontWeight: 700, color: "#1976d2", mb: 0.5 }}
-          >
-            Diagnosis Results
-          </Typography>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              gap: 1,
-              alignItems: "center",
-              flexWrap: "wrap",
-            }}
-          >
-            <Chip
-              label={getModalityLabel(diagnosis.modality)}
-              size="small"
-              variant="outlined"
-            />
-            <Chip
-              label={diagnosis.status.toUpperCase()}
-              color={getStatusColor(diagnosis.status)}
-              size="small"
-            />
-            {diagnosis.id && (
-              <Chip
-                label={`#${diagnosis.id}`}
-                size="small"
-                variant="outlined"
-              />
-            )}
-          </Box>
-        </Box>
-
-        {/* Main Result Card */}
-        <Card sx={{ borderRadius: 2, boxShadow: 3, mb: 2 }}>
-          <CardContent sx={{ p: 3 }}>
-            {/* Prediction Result - Compact */}
-            {diagnosis.prediction ? (
-              <>
-                {/* Patient Info Inline with Prediction */}
-                {(diagnosis.name || diagnosis.age || diagnosis.sex) && (
-                  <Box
-                    sx={{
-                      mb: 3,
-                      p: 2,
-                      backgroundColor: "primary.50",
-                      borderRadius: 1,
-                      border: "1px solid",
-                      borderColor: "primary.100",
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ display: "block", mb: 1, fontWeight: 600 }}
-                    >
-                      Patient Information
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        gap: 1.5,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                      }}
-                    >
-                      {diagnosis.name && (
-                        <Chip
-                          label={`Name: ${diagnosis.name}`}
-                          size="medium"
-                          sx={{ fontWeight: 600, fontSize: "0.875rem" }}
-                        />
-                      )}
-                      {diagnosis.age && (
-                        <Chip
-                          label={`Age: ${diagnosis.age} years`}
-                          size="medium"
-                          variant="outlined"
-                          sx={{ fontWeight: 500 }}
-                        />
-                      )}
-                      {diagnosis.sex && (
-                        <Chip
-                          label={`Sex: ${diagnosis.sex}`}
-                          size="medium"
-                          variant="outlined"
-                          sx={{ fontWeight: 500 }}
-                        />
-                      )}
-                    </Box>
-                  </Box>
-                )}
-
-                <Box
-                  sx={{
-                    mb: 2,
-                    textAlign: "center",
-                    py: 3,
-                    backgroundColor: "grey.50",
-                    borderRadius: 1,
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    display="block"
-                    sx={{ mb: 1 }}
-                  >
-                    Predicted Class
-                  </Typography>
-                  <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 700, color: "primary.main", mb: 1.5 }}
-                  >
-                    {diagnosis.prediction}
-                  </Typography>
-                  {diagnosis.confidence && (
-                    <Chip
-                      label={`Confidence: ${(
-                        diagnosis.confidence * 100
-                      ).toFixed(1)}%`}
-                      color={getProbabilityColor(diagnosis.confidence)}
-                      size="large"
-                      sx={{ fontWeight: 700, fontSize: "1rem", px: 2, py: 2.5 }}
-                    />
-                  )}
-                </Box>
-
-                {/* Class Probabilities as Chips */}
-                {sortedProbabilities.length > 0 && (
-                  <Box sx={{ mb: 2 }}>
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ mb: 1, fontWeight: 600 }}
-                    >
-                      All Classes
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        gap: 1,
-                        flexWrap: "wrap",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {sortedProbabilities.map(([className, probability]) => (
-                        <Chip
-                          key={className}
-                          label={`${className}: ${(probability * 100).toFixed(
-                            1
-                          )}%`}
-                          color={getProbabilityColor(probability)}
-                          variant={
-                            className === diagnosis.prediction
-                              ? "filled"
-                              : "outlined"
-                          }
-                          size="medium"
-                          sx={{
-                            fontWeight:
-                              className === diagnosis.prediction ? 700 : 500,
-                            fontSize: "0.9rem",
-                            px: 1.5,
-                            py: 2,
-                          }}
-                        />
-                      ))}
-                    </Box>
-                  </Box>
-                )}
-              </>
-            ) : (
-              <>
-                {/* Patient Info for non-completed predictions */}
-                {(diagnosis.name || diagnosis.age || diagnosis.sex) && (
-                  <Box
-                    sx={{
-                      mb: 2,
-                      p: 2,
-                      backgroundColor: "primary.50",
-                      borderRadius: 1,
-                      border: "1px solid",
-                      borderColor: "primary.100",
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ display: "block", mb: 1, fontWeight: 600 }}
-                    >
-                      Patient Information
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        gap: 1.5,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                      }}
-                    >
-                      {diagnosis.name && (
-                        <Chip
-                          label={diagnosis.name}
-                          size="medium"
-                          icon={<LocalHospitalIcon />}
-                          sx={{ fontWeight: 600, fontSize: "0.875rem" }}
-                        />
-                      )}
-                      {diagnosis.age && (
-                        <Chip
-                          label={`Age: ${diagnosis.age} years`}
-                          size="medium"
-                          variant="outlined"
-                          sx={{ fontWeight: 500 }}
-                        />
-                      )}
-                      {diagnosis.sex && (
-                        <Chip
-                          label={`Sex: ${diagnosis.sex}`}
-                          size="medium"
-                          variant="outlined"
-                          sx={{ fontWeight: 500 }}
-                        />
-                      )}
-                    </Box>
-                  </Box>
-                )}
-                <Alert severity="info" sx={{ mb: 2 }}>
-                  {diagnosis.status === "pending" && "Pending processing..."}
-                  {diagnosis.status === "processing" && "Processing..."}
-                  {diagnosis.status === "failed" &&
-                    `Failed: ${diagnosis.error_message || "Unknown error"}`}
-                </Alert>
-              </>
-            )}
-
-            {/* Input Data - Compact Tabular */}
-            {diagnosis.input_data &&
-              diagnosis.modality?.toLowerCase() === "tabular" && (
-                <Box sx={{ mb: 2 }}>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    display="block"
-                    sx={{ mb: 1 }}
-                  >
-                    Clinical Data
-                  </Typography>
-                  <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-                    {Object.entries(diagnosis.input_data)
-                      .slice(0, 10)
-                      .map(([feature, value]) => (
-                        <Chip
-                          key={feature}
-                          label={`${feature.replace(/_/g, " ")}: ${
-                            value !== null && value !== undefined
-                              ? value
-                              : "N/A"
-                          }`}
-                          size="small"
-                          variant="outlined"
-                        />
-                      ))}
-                    {Object.keys(diagnosis.input_data).length > 10 && (
-                      <Chip
-                        label={`+${
-                          Object.keys(diagnosis.input_data).length - 10
-                        } more`}
-                        size="small"
-                        variant="outlined"
-                      />
-                    )}
-                  </Box>
-                </Box>
-              )}
-
-            {/* Input File - Show Image for non-tabular modalities */}
-            {diagnosis.input_file &&
-              diagnosis.modality?.toLowerCase() !== "tabular" && (
-                <Box sx={{ mb: 2 }}>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    display="block"
-                    sx={{ mb: 1, fontWeight: 600 }}
-                  >
-                    Input Image
-                  </Typography>
-                  <Paper
-                    elevation={2}
-                    sx={{
-                      borderRadius: 2,
-                      overflow: "hidden",
-                      border: "2px solid #10B981",
-                      maxWidth: 500,
-                      mx: "auto",
-                    }}
-                  >
-                    {!imageError ? (
-                      <img
-                        src={diagnosis.input_file}
-                        alt="Input for diagnosis"
-                        style={{
-                          width: "100%",
-                          height: "auto",
-                          display: "block",
-                        }}
-                        onError={() => setImageError(true)}
-                      />
-                    ) : (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          minHeight: 200,
-                          backgroundColor: "#F3F4F6",
-                          color: "#9CA3AF",
-                        }}
-                      >
-                        <ImageIcon sx={{ fontSize: 64, mb: 1, opacity: 0.5 }} />
-                        <Typography variant="body2" sx={{ color: "#6B7280" }}>
-                          Image not available
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "#9CA3AF",
-                            mt: 0.5,
-                            fontFamily: "monospace",
-                            fontSize: "0.7rem",
-                            maxWidth: "90%",
-                            wordBreak: "break-all",
-                            textAlign: "center",
-                          }}
-                        >
-                          {diagnosis.input_file}
-                        </Typography>
-                      </Box>
-                    )}
-                  </Paper>
-                </Box>
-              )}
-
-            {/* Metadata - Compact */}
-            <Box
-              sx={{
-                display: "flex",
-                gap: 0.5,
-                flexWrap: "wrap",
-                pt: 1,
-                borderTop: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              {diagnosis.created_at && (
-                <Chip
-                  label={new Date(diagnosis.created_at).toLocaleString()}
-                  size="small"
-                  variant="outlined"
-                  sx={{ fontSize: "0.7rem" }}
-                />
-              )}
-              {diagnosis.processing_time && (
-                <Chip
-                  label={`${diagnosis.processing_time.toFixed(2)}s`}
-                  size="small"
-                  variant="outlined"
-                  sx={{ fontSize: "0.7rem" }}
-                />
-              )}
-            </Box>
-          </CardContent>
-        </Card>
-
-        {/* Disease & Classifier Info - Compact */}
-        {(diagnosis.disease_name || diagnosis.classifier_name) && (
-          <Card sx={{ borderRadius: 2, boxShadow: 3, mb: 2 }}>
-            <CardContent sx={{ p: 2 }}>
-              <Grid container spacing={2}>
-                {diagnosis.disease_name && (
-                  <Grid item xs={12} sm={6}>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
-                        mb: 1,
-                      }}
-                    >
-                      <LocalHospitalIcon
-                        sx={{ color: "success.main", fontSize: 20 }}
-                      />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        Disease
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      {diagnosis.disease_name}
-                    </Typography>
-                    {diagnosis.disease_description && (
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ display: "block", mb: 1 }}
-                      >
-                        {diagnosis.disease_description.slice(0, 200)}...
-                      </Typography>
-                    )}
-                    {diagnosis.disease_blog_link && (
-                      <Button
-                        size="small"
-                        startIcon={<ArticleIcon />}
-                        href={diagnosis.disease_blog_link}
-                        target="_blank"
-                      >
-                        Learn More
-                      </Button>
-                    )}
-                  </Grid>
-                )}
-
-                {diagnosis.classifier_name && (
-                  <Grid item xs={12} sm={6}>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
-                        mb: 1,
-                      }}
-                    >
-                      <ScienceIcon
-                        sx={{ color: "primary.main", fontSize: 20 }}
-                      />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        Classifier
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      {diagnosis.classifier_name}
-                    </Typography>
-                    {diagnosis.classifier_description && (
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ display: "block", mb: 1 }}
-                      >
-                        {diagnosis.classifier_description.slice(0, 200)}...
-                      </Typography>
-                    )}
-                    <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                      {diagnosis.classifier_blog_link && (
-                        <Button
-                          size="small"
-                          startIcon={<ArticleIcon />}
-                          href={diagnosis.classifier_blog_link}
-                          target="_blank"
-                        >
-                          Learn More
-                        </Button>
-                      )}
-                      {diagnosis.classifier_paper_link && (
-                        <Button
-                          size="small"
-                          startIcon={<LinkIcon />}
-                          href={diagnosis.classifier_paper_link}
-                          target="_blank"
-                        >
-                          Research Paper
-                        </Button>
-                      )}
-                    </Box>
-                  </Grid>
-                )}
-              </Grid>
-            </CardContent>
-          </Card>
+      <Box component="main" sx={{ ...page, py: { xs: 3, sm: 5 } }}>
+        {error && (
+          <ErrorState message={error} onNewTest={() => navigate("/diagnosis")} />
         )}
 
-        {/* Disclaimer - Compact */}
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          <Typography variant="caption" sx={{ fontWeight: 600 }}>
-            ⚠️ Medical Disclaimer
-          </Typography>
-          <Typography variant="caption" display="block">
-            AI predictions for research/educational use only. Consult healthcare
-            professionals for medical decisions.
-          </Typography>
-        </Alert>
+        {!error && !diagnosis && <Waiting text="Loading your result…" />}
 
-        {/* Action Buttons - Compact */}
-        <Box
-          sx={{
-            display: "flex",
-            gap: 1,
-            justifyContent: "center",
-            flexWrap: "wrap",
-            "@media print": { display: "none" },
-          }}
-        >
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<HomeIcon />}
-            onClick={handleHome}
-          >
-            Home
-          </Button>
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<RestartAltIcon />}
-            onClick={handleNewPrediction}
-          >
-            New
-          </Button>
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<PrintIcon />}
-            onClick={handlePrint}
-          >
-            Print
-          </Button>
-        </Box>
-      </Container>
-      <Footer />
+        {diagnosis && (status === "pending" || status === "processing") && (
+          <>
+            <ReportHeader diagnosis={diagnosis} />
+            {timedOut ? (
+              <Alert severity="warning">
+                This is taking longer than usual. Refresh the page in a minute to see the result.
+              </Alert>
+            ) : (
+              <Waiting text="Working out your result. This page updates by itself." />
+            )}
+          </>
+        )}
+
+        {diagnosis && status === "failed" && (
+          <>
+            <ReportHeader diagnosis={diagnosis} />
+            <Alert severity="error" sx={{ mb: 3 }}>
+              The model couldn&apos;t produce a result for these values.
+              {diagnosis.error_message && (
+                <Box component="span" sx={{ display: "block", mt: 1, color: colors.muted }}>
+                  Details: {diagnosis.error_message}
+                </Box>
+              )}
+            </Alert>
+            <Button variant="contained" onClick={() => navigate("/diagnosis")}>
+              Start a new test
+            </Button>
+          </>
+        )}
+
+        {diagnosis && status === "completed" && (
+          <Report
+            diagnosis={diagnosis}
+            classifier={classifier}
+            onNewTest={() => navigate("/diagnosis")}
+          />
+        )}
+      </Box>
+
+      <Box className="no-print">
+        <Footer />
+      </Box>
     </Box>
   );
+}
+
+async function markRelatedNotificationsAsRead(diagnosisId) {
+  try {
+    const notifications = await notificationAPI.getNotifications({ is_read: false, limit: 100 });
+    const related = notifications.filter((n) => n.diagnosis_id === parseInt(diagnosisId));
+    await Promise.all(related.map((n) => notificationAPI.markAsRead(n.id)));
+  } catch (err) {
+    logger.error("Failed to mark related notifications as read:", err);
+  }
+}
+
+function Waiting({ text }) {
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 2, py: 6 }} role="status">
+      <CircularProgress size={28} />
+      <Typography sx={{ color: colors.muted }}>{text}</Typography>
+    </Box>
+  );
+}
+Waiting.propTypes = { text: PropTypes.string.isRequired };
+
+function ErrorState({ message, onNewTest }) {
+  return (
+    <>
+      <Alert severity="error" sx={{ mb: 3 }}>
+        {message}
+      </Alert>
+      <Button variant="contained" onClick={onNewTest}>
+        Start a new test
+      </Button>
+    </>
+  );
+}
+ErrorState.propTypes = { message: PropTypes.string.isRequired, onNewTest: PropTypes.func.isRequired };
+
+function ReportHeader({ diagnosis }) {
+  const who = [
+    diagnosis.name,
+    diagnosis.age ? `${diagnosis.age} years` : null,
+    diagnosis.sex,
+  ].filter(Boolean);
+  const test = [diagnosis.disease_name, modalityLabel(diagnosis.modality)].filter(Boolean).join(", ");
+
+  return (
+    <Box
+      component="header"
+      sx={{
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        gap: 1,
+        pb: 2,
+        mb: 3,
+        borderBottom: `2px solid ${colors.ink}`,
+      }}
+    >
+      <Box>
+        <Typography sx={{ fontWeight: 700, color: colors.ink }}>{test}</Typography>
+        <Typography sx={{ color: colors.muted, fontSize: type.sm }}>
+          {who.length ? `For ${who.join(", ")}` : "No patient details given"}
+        </Typography>
+      </Box>
+      <Box sx={{ textAlign: { xs: "left", sm: "right" } }}>
+        <Typography sx={{ color: colors.muted, fontSize: type.sm, ...tabularNums }}>
+          {formatDateTime(diagnosis.created_at)}
+        </Typography>
+        <Typography sx={{ color: colors.muted, fontSize: type.sm, ...tabularNums }}>
+          Result #{diagnosis.id}
+        </Typography>
+      </Box>
+    </Box>
+  );
+}
+ReportHeader.propTypes = { diagnosis: PropTypes.object.isRequired };
+
+function Report({ diagnosis, classifier, onNewTest }) {
+  const probabilities = Object.entries(diagnosis.probabilities || {}).sort(([, a], [, b]) => b - a);
+  const top = Number(diagnosis.confidence ?? probabilities[0]?.[1] ?? 0);
+  const uncertain = top < UNCERTAIN_BELOW;
+  const reassuring = isReassuringClass(diagnosis.prediction);
+  const accent = reassuring ? colors.primary : colors.risk;
+
+  return (
+    <>
+      <ReportHeader diagnosis={diagnosis} />
+
+      {/* Headline: the result in words */}
+      <Box component="section" aria-labelledby="result-headline" sx={{ mb: 4 }}>
+        <Typography
+          id="result-headline"
+          component="h1"
+          sx={{
+            fontSize: { xs: type.xl, sm: type.xxl },
+            fontWeight: 700,
+            lineHeight: 1.1,
+            color: colors.ink,
+            mb: 1.5,
+          }}
+        >
+          {uncertain ? "The model is uncertain" : `Likely ${diagnosis.prediction.toLowerCase()}`}
+        </Typography>
+        <Typography sx={{ color: colors.ink, maxWidth: "62ch" }}>
+          {uncertain
+            ? `No outcome stands out for these values. The closest is ${diagnosis.prediction} at ${formatProbability(top)}. Treat this result as inconclusive.`
+            : `The model puts the probability of ${diagnosis.prediction.toLowerCase()} at ${formatProbability(top)}.`}
+          {!uncertain && !reassuring && " Please share this result with a doctor soon."}
+        </Typography>
+      </Box>
+
+      {/* Probability readout on one shared scale */}
+      <Box component="section" aria-label="Probability of each outcome" sx={{ mb: 5 }}>
+        <Box
+          component="dl"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "minmax(7rem, max-content) 1fr 5.5rem",
+            columnGap: 2,
+            rowGap: 1.25,
+            alignItems: "center",
+            m: 0,
+          }}
+        >
+          {probabilities.map(([name, p], i) => {
+            const isTop = i === 0;
+            return (
+              <ProbabilityRow
+                key={name}
+                name={name}
+                p={Number(p)}
+                color={isTop && !uncertain ? accent : colors.subtle}
+                strong={isTop}
+              />
+            );
+          })}
+        </Box>
+      </Box>
+
+      {/* What this means */}
+      <Box
+        component="section"
+        sx={{
+          mb: 5,
+          p: { xs: 2, sm: 2.5 },
+          borderLeft: `4px solid ${colors.primary}`,
+          backgroundColor: colors.paper,
+          borderRadius: `0 ${radius.panel}px ${radius.panel}px 0`,
+        }}
+      >
+        <Typography component="h2" sx={sectionTitle}>
+          What this means
+        </Typography>
+        <Typography sx={{ color: colors.ink, maxWidth: "62ch" }}>
+          This is a screening estimate from a research model, not a diagnosis. A doctor will read
+          it together with your history, an examination and other tests. Bring this page or a
+          printout to your appointment.
+        </Typography>
+      </Box>
+
+      <ValuesTable diagnosis={diagnosis} classifier={classifier} />
+
+      <ModelFacts diagnosis={diagnosis} classifier={classifier} />
+
+      <Box className="no-print" sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", mt: 5 }}>
+        <Button variant="contained" onClick={onNewTest}>
+          Start a new test
+        </Button>
+        <Button variant="outlined" startIcon={<PrintIcon />} onClick={() => window.print()}>
+          Print or save as PDF
+        </Button>
+      </Box>
+    </>
+  );
+}
+Report.propTypes = {
+  diagnosis: PropTypes.object.isRequired,
+  classifier: PropTypes.object,
+  onNewTest: PropTypes.func.isRequired,
+};
+
+function ProbabilityRow({ name, p, color, strong }) {
+  const pct = Math.max(0, Math.min(100, p * 100));
+  return (
+    <>
+      <Box
+        component="dt"
+        sx={{ fontWeight: strong ? 700 : 400, color: colors.ink, overflowWrap: "anywhere" }}
+      >
+        {name}
+      </Box>
+      <Box
+        aria-hidden="true"
+        sx={{ height: 14, backgroundColor: colors.line, borderRadius: "2px", overflow: "hidden" }}
+      >
+        <Box
+          sx={{
+            height: "100%",
+            width: `${pct}%`,
+            minWidth: pct > 0 ? 2 : 0,
+            backgroundColor: color,
+            transformOrigin: "left",
+            animation: `${grow} 600ms ease-out both`,
+          }}
+        />
+      </Box>
+      <Box
+        component="dd"
+        sx={{
+          m: 0,
+          textAlign: "right",
+          fontWeight: strong ? 700 : 400,
+          color: colors.ink,
+          ...tabularNums,
+        }}
+      >
+        {formatProbability(p)}
+      </Box>
+    </>
+  );
+}
+ProbabilityRow.propTypes = {
+  name: PropTypes.string.isRequired,
+  p: PropTypes.number.isRequired,
+  color: PropTypes.string.isRequired,
+  strong: PropTypes.bool,
+};
+
+function ValuesTable({ diagnosis, classifier }) {
+  if (diagnosis.modality?.toLowerCase() !== "tabular") {
+    return diagnosis.input_file ? (
+      <Box component="section" sx={{ mb: 5 }}>
+        <Typography component="h2" sx={sectionTitle}>
+          Image you uploaded
+        </Typography>
+        <Box
+          component="img"
+          src={diagnosis.input_file}
+          alt="Uploaded scan"
+          sx={{
+            maxWidth: 320,
+            width: "100%",
+            borderRadius: `${radius.panel}px`,
+            border: `1px solid ${colors.line}`,
+            backgroundColor: colors.paper,
+          }}
+        />
+      </Box>
+    ) : null;
+  }
+
+  const input = diagnosis.input_data || {};
+  const meta = classifier?.feature_metadata || {};
+  const features = classifier?.required_features?.length
+    ? classifier.required_features
+    : Object.keys(input);
+  const missing = features.filter((f) => input[f] === undefined || input[f] === null || input[f] === "");
+  const flagged = features.filter((f) => flagValue(input[f], meta[f]?.range));
+
+  return (
+    <Box component="section" sx={{ mb: 5 }}>
+      <Typography component="h2" sx={sectionTitle}>
+        Values you entered
+      </Typography>
+
+      {(missing.length > 0 || flagged.length > 0) && (
+        <Typography sx={{ color: colors.ink, mb: 2, maxWidth: "62ch" }}>
+          {missing.length > 0 &&
+            `${missing.length} of ${features.length} values ${missing.length === 1 ? "was" : "were"} not given; the model filled ${missing.length === 1 ? "it" : "them"} in with a typical value, which makes the result less reliable. `}
+          {flagged.length > 0 &&
+            `${flagged.length} ${flagged.length === 1 ? "value is" : "values are"} outside the reference range (marked H or L).`}
+        </Typography>
+      )}
+
+      <Box
+        component="table"
+        sx={{
+          width: "100%",
+          borderCollapse: "collapse",
+          backgroundColor: colors.paper,
+          border: `1px solid ${colors.line}`,
+          borderRadius: `${radius.panel}px`,
+          fontSize: type.sm,
+          "& th, & td": {
+            textAlign: "left",
+            px: { xs: 1, sm: 1.5 },
+            py: 1,
+            borderBottom: `1px solid ${colors.line}`,
+            verticalAlign: "top",
+          },
+          "& tr:last-of-type td": { borderBottom: 0 },
+          "& th": { color: colors.muted, fontWeight: 700 },
+          "& td.num, & th.num": { textAlign: "right", ...tabularNums },
+        }}
+      >
+        <thead>
+          <tr>
+            <th scope="col">Test</th>
+            <th scope="col" className="num">
+              Result
+            </th>
+            <th scope="col" className="num">
+              Reference range
+            </th>
+            <th scope="col" aria-label="Flag" />
+          </tr>
+        </thead>
+        <tbody>
+          {features.map((f) => {
+            const value = input[f];
+            const unit = meta[f]?.unit;
+            const range = meta[f]?.range;
+            const flag = flagValue(value, range);
+            const given = !(value === undefined || value === null || value === "");
+            return (
+              <tr key={f}>
+                <td>
+                  <Box sx={{ color: colors.ink }}>{sentenceCase(f)}</Box>
+                  {meta[f]?.description && (
+                    <Box sx={{ color: colors.muted, fontSize: type.xs }}>{meta[f].description}</Box>
+                  )}
+                </td>
+                <td className="num">
+                  {given ? (
+                    <Box component="span" sx={{ fontWeight: flag ? 700 : 400 }}>
+                      {value}
+                      {unit ? ` ${unit}` : ""}
+                    </Box>
+                  ) : (
+                    <Box component="span" sx={{ color: colors.muted }}>
+                      not given
+                    </Box>
+                  )}
+                </td>
+                <td className="num" style={{ color: colors.muted }}>
+                  {range || "—"}
+                  {range && given && (
+                    <Box sx={{ mt: 0.5, ml: "auto", width: "7rem", maxWidth: "100%" }}>
+                      <RangeGauge value={value} range={range} />
+                    </Box>
+                  )}
+                </td>
+                <td>
+                  {flag && (
+                    <Box
+                      component="abbr"
+                      title={flag === "H" ? "Above the reference range" : "Below the reference range"}
+                      sx={{ color: colors.caution, fontWeight: 700, textDecoration: "none" }}
+                    >
+                      {flag}
+                    </Box>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Box>
+    </Box>
+  );
+}
+ValuesTable.propTypes = { diagnosis: PropTypes.object.isRequired, classifier: PropTypes.object };
+
+function ModelFacts({ diagnosis, classifier }) {
+  const facts = [];
+  if (classifier?.accuracy) {
+    facts.push(`Reported accuracy ${Math.round(classifier.accuracy * 1000) / 10}%`);
+  }
+  if (classifier?.training_samples) {
+    facts.push(`trained on ${classifier.training_samples.toLocaleString()} cases`);
+  }
+  const paper = diagnosis.classifier_paper_link || classifier?.paper_link;
+  const blog = diagnosis.classifier_blog_link || classifier?.blog_link;
+
+  return (
+    <Box component="section" sx={{ mb: 2 }}>
+      <Typography component="h2" sx={sectionTitle}>
+        About the model
+      </Typography>
+      <Typography sx={{ color: colors.ink }}>
+        {diagnosis.classifier_name || "Unnamed model"}
+        {classifier?.model_type ? ` (${classifier.model_type})` : ""}
+      </Typography>
+      {facts.length > 0 && (
+        <Typography sx={{ color: colors.muted, fontSize: type.sm, ...tabularNums }}>
+          {facts.join(", ")}. Accuracy is measured on the authors&apos; test data and may differ
+          for you.
+        </Typography>
+      )}
+      {(paper || blog) && (
+        <Box sx={{ display: "flex", gap: 2, mt: 1, flexWrap: "wrap" }}>
+          {paper && (
+            <Link href={paper} target="_blank" rel="noopener noreferrer">
+              Read the research paper
+            </Link>
+          )}
+          {blog && (
+            <Link href={blog} target="_blank" rel="noopener noreferrer">
+              How this model works
+            </Link>
+          )}
+        </Box>
+      )}
+    </Box>
+  );
+}
+ModelFacts.propTypes = { diagnosis: PropTypes.object.isRequired, classifier: PropTypes.object };
+
+function modalityLabel(modality) {
+  const labels = { mri: "MRI scan", ct: "CT scan", xray: "X-ray", "x-ray": "X-ray", tabular: "lab values" };
+  return labels[modality?.toLowerCase()] || modality;
+}
+
+function sentenceCase(text) {
+  const s = String(text).replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export default ResultsPage;

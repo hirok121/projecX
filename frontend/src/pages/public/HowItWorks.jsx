@@ -45,7 +45,7 @@ const FeatureCard = styled(Card)(({ theme }) => ({
   '&:hover': {
     transform: 'translateY(-8px)',
     boxShadow: theme.shadows[8],
-    borderColor: '#10B981',
+    borderColor: '#0E6B66',
   },
 }));
 
@@ -56,7 +56,7 @@ const IconWrapper = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  backgroundColor: '#10B981', // Green theme
+  backgroundColor: '#0E6B66', // Green theme
   color: 'white',
   marginBottom: theme.spacing(2),
 }));
@@ -144,7 +144,7 @@ function HowItWorks() {
               sx={{ fontWeight: 700, mb: 2, letterSpacing: 0.5 }}
             >
               How Our{' '}
-              <Box component="span" sx={{ color: '#10B981' }}>
+              <Box component="span" sx={{ color: '#0E6B66' }}>
                 AI Diagnosis Platform
               </Box>{' '}
               Works
@@ -186,7 +186,7 @@ function HowItWorks() {
                         sx={{
                           width: 48,
                           height: 48,
-                          backgroundColor: '#10B981',
+                          backgroundColor: '#0E6B66',
                         }}
                       >
                         {step.icon}
@@ -268,8 +268,8 @@ function HowItWorks() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: '#ECFDF5',
-                        color: '#10B981',
+                        backgroundColor: '#E6F2F0',
+                        color: '#0E6B66',
                         mb: 2,
                       }}
                     >
@@ -315,7 +315,7 @@ function HowItWorks() {
               <Grid item xs={12} sm={6} md={3}>
                 <Typography
                   variant="h3"
-                  sx={{ fontWeight: 700, color: '#10B981', mb: 1 }}
+                  sx={{ fontWeight: 700, color: '#0E6B66', mb: 1 }}
                 >
                   15+
                 </Typography>
@@ -326,7 +326,7 @@ function HowItWorks() {
               <Grid item xs={12} sm={6} md={3}>
                 <Typography
                   variant="h3"
-                  sx={{ fontWeight: 700, color: '#10B981', mb: 1 }}
+                  sx={{ fontWeight: 700, color: '#0E6B66', mb: 1 }}
                 >
                   50+
                 </Typography>
@@ -337,7 +337,7 @@ function HowItWorks() {
               <Grid item xs={12} sm={6} md={3}>
                 <Typography
                   variant="h3"
-                  sx={{ fontWeight: 700, color: '#10B981', mb: 1 }}
+                  sx={{ fontWeight: 700, color: '#0E6B66', mb: 1 }}
                 >
                   24/7
                 </Typography>
@@ -348,7 +348,7 @@ function HowItWorks() {
               <Grid item xs={12} sm={6} md={3}>
                 <Typography
                   variant="h3"
-                  sx={{ fontWeight: 700, color: '#10B981', mb: 1 }}
+                  sx={{ fontWeight: 700, color: '#0E6B66', mb: 1 }}
                 >
                   100%
                 </Typography>
@@ -367,7 +367,7 @@ function HowItWorks() {
               p: { xs: 4, md: 6 },
               borderRadius: 3,
               textAlign: 'center',
-              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+              background: 'linear-gradient(135deg, #0A5450 0%, #0A5450 100%)',
               color: 'white',
             }}
           >
@@ -384,7 +384,7 @@ function HowItWorks() {
                 onClick={() => navigate('/signup')}
                 sx={{
                   backgroundColor: 'white',
-                  color: '#10B981',
+                  color: '#0E6B66',
                   minWidth: 180,
                   '&:hover': {
                     backgroundColor: 'grey.100',

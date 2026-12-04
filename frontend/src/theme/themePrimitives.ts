@@ -1,4 +1,5 @@
 import { createTheme, alpha, PaletteMode, Shadows } from '@mui/material/styles';
+import { fontFamily as tokenFont } from './tokens';
 
 declare module '@mui/material/Paper' {
   interface PaperPropsVariantOverrides {
@@ -30,17 +31,18 @@ const defaultTheme = createTheme();
 
 const customShadows: Shadows = [...defaultTheme.shadows];
 
+// DeepMed teal (tokens.js). 400 = primary #0E6B66 (6.3:1 with white text).
 export const brand = {
-  50: 'hsl(158, 64%, 96%)',
-  100: 'hsl(156, 73%, 90%)',
-  200: 'hsl(155, 75%, 82%)',
-  300: 'hsl(153, 67%, 68%)',
-  400: 'hsl(152, 69%, 58%)',
-  500: 'hsl(152, 76%, 46%)',
-  600: 'hsl(152, 82%, 38%)',
-  700: 'hsl(153, 88%, 31%)',
-  800: 'hsl(154, 90%, 25%)',
-  900: 'hsl(155, 92%, 20%)',
+  50: 'hsl(170, 30%, 95%)',
+  100: 'hsl(171, 32%, 90%)',
+  200: 'hsl(172, 30%, 78%)',
+  300: 'hsl(174, 34%, 52%)',
+  400: 'hsl(177, 77%, 24%)',
+  500: 'hsl(177, 79%, 21%)',
+  600: 'hsl(177, 79%, 18%)',
+  700: 'hsl(177, 80%, 15%)',
+  800: 'hsl(178, 82%, 12%)',
+  900: 'hsl(178, 85%, 9%)',
 };
 
 export const gray = {
@@ -183,7 +185,7 @@ export const getDesignTokens = (mode: PaletteMode) => {
       },
     },
     typography: {
-      fontFamily: 'Inter, sans-serif',
+      fontFamily: tokenFont,
       h1: {
         fontSize: defaultTheme.typography.pxToRem(48),
         fontWeight: 600,
@@ -341,7 +343,7 @@ export const colorSchemes = {
 };
 
 export const typography = {
-  fontFamily: 'Inter, sans-serif',
+  fontFamily: tokenFont,
   h1: {
     fontSize: defaultTheme.typography.pxToRem(48),
     fontWeight: 600,

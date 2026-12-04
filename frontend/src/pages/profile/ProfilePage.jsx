@@ -27,8 +27,8 @@ import { useProfile, useProfileUpdate } from "../../hooks/useProfile";
 const fieldSx = {
   "& .MuiOutlinedInput-root": {
     borderRadius: 2,
-    "&:hover fieldset": { borderColor: "#10B981" },
-    "&.Mui-focused fieldset": { borderColor: "#10B981" },
+    "&:hover fieldset": { borderColor: "#0E6B66" },
+    "&.Mui-focused fieldset": { borderColor: "#0E6B66" },
   },
 };
 
@@ -126,7 +126,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <Box minHeight="100vh" bgcolor="#f1f5f9">
+    <Box minHeight="100vh" bgcolor="#EDF2F2">
       <NavBar />
 
       <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -180,11 +180,11 @@ export default function ProfilePage() {
                   startIcon={<Edit />} 
                   onClick={() => setEditing(true)}
                   sx={{
-                    color: "#10B981",
-                    borderColor: "#10B981",
+                    color: "#0E6B66",
+                    borderColor: "#0E6B66",
                     "&:hover": {
-                      backgroundColor: "#ECFDF5",
-                      borderColor: "#059669",
+                      backgroundColor: "#E6F2F0",
+                      borderColor: "#0A5450",
                     },
                   }}
                   variant="outlined"
@@ -197,9 +197,9 @@ export default function ProfilePage() {
                     startIcon={<Close />}
                     onClick={() => setEditing(false)}
                     sx={{
-                      color: "#6B7280",
+                      color: "#4A5E5C",
                       "&:hover": {
-                        backgroundColor: "#F3F4F6",
+                        backgroundColor: "#EDF2F2",
                       },
                       mr: 1,
                     }}
@@ -214,14 +214,14 @@ export default function ProfilePage() {
                     disabled={updating}
                     variant="contained"
                     sx={{
-                      backgroundColor: "#10B981",
+                      backgroundColor: "#0E6B66",
                       color: "white",
                       "&:hover": {
-                        backgroundColor: "#059669",
+                        backgroundColor: "#0A5450",
                       },
                       "&:disabled": {
-                        backgroundColor: "#D1FAE5",
-                        color: "#6EE7B7",
+                        backgroundColor: "#CFE6E3",
+                        color: "#A9D3CF",
                       },
                     }}
                   >

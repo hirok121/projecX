@@ -17,7 +17,7 @@ import time
 from app.db.connection import get_db
 from app.services.ai_service import ai_service
 from app.services.chat_service import ChatService
-from app.services.file_processor import FileProcessor
+from app.core.config import settings
 from app.routers.auth import get_current_user
 from app.schemas.user import User
 from app.schemas.chat import ChatCreate, ChatResponse, ChatUpdate, ChatStats
@@ -38,6 +38,40 @@ from app.utils.ai_helpers import (
 )
 
 router = APIRouter(prefix="/aiassistant", tags=["ai-assistant"])
+
+
+def _save_reply(db: Session, chat_id: int, ai_result: dict):
+    """Save the assistant's answer, or the reason there is none (marked as an error)."""
+    return ChatService.add_message(
+        db,
+        chat_id,
+        ai_result["content"],
+        "assistant",
+        "text",
+        model_used=ai_result["model_used"],
+        processing_time=ai_result["processing_time"],
+        tokens_used=ai_result["tokens_used"],
+        processing_status=ai_result["processing_status"],
+        error_message=ai_result["error"],
+    )
+
+
+async def _name_new_chat(db, chat_id, user_id, history, first_message, ai_result):
+    """Title a chat after its first successful exchange."""
+    if history or ai_result["processing_status"] != "completed":
+        return None
+    title = await ai_service.generate_chat_title(first_message)
+    if title:
+        ChatService.update_chat_title(db, chat_id, user_id, title)
+    return title
+
+
+def _message_summary(message) -> dict:
+    fields = (
+        "id", "chat_id", "content", "role", "message_type", "processing_status",
+        "file_metadata", "model_used", "processing_time", "tokens_used", "created_at",
+    )
+    return {field: getattr(message, field) for field in fields}
 
 
 # Create a new chat
@@ -269,45 +303,17 @@ async def send_message(
                 detail="Invalid message content",
             )
 
-        # Get conversation context before adding new message
-        chat = ChatService.get_chat_with_messages(db, chat_id, current_user.id)
-        is_first_message = not chat.messages if chat else True
+        # Context is read before the new message is saved, so it isn't sent twice
+        history = ChatService.get_history(db, chat_id)
 
-        # Add user message
         user_message = ChatService.add_message(
             db, chat_id, message_data.content, "user", message_data.message_type
         )
-
-        # Build context messages
-        if chat and chat.messages:
-            context_messages = [
-                {"role": msg.role, "content": msg.content} for msg in chat.messages
-            ]
-        else:
-            context_messages = []
-
-        # Get AI response
-        ai_result = await ai_service.process_text_message(
-            message_data.content, context_messages
+        ai_result = await ai_service.process_text_message(message_data.content, history)
+        assistant_message = _save_reply(db, chat_id, ai_result)
+        chat_title = await _name_new_chat(
+            db, chat_id, current_user.id, history, message_data.content, ai_result
         )
-
-        # Add AI response message
-        assistant_message = ChatService.add_message(
-            db,
-            chat_id,
-            ai_result.get("content", ""),
-            "assistant",
-            "text",
-            model_used=ai_result.get("model_used", "unknown"),
-            processing_time=ai_result.get("processing_time", 0.0),
-            tokens_used=ai_result.get("tokens_used", 0),
-        )
-
-        # Generate chat title if this is the first message
-        chat_title = None
-        if is_first_message:
-            chat_title = await ai_service.generate_chat_title(message_data.content)
-            ChatService.update_chat_title(db, chat_id, current_user.id, chat_title)
 
         log_endpoint_activity(
             "aiassistant",
@@ -377,50 +383,49 @@ async def upload_file(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Upload and process a file with AI"""
+    """Attach an image or PDF to a chat, with an optional question about it."""
+    validate_chat_access(current_user.id, chat_id, db)
+
+    file_content = await file.read(settings.max_file_size + 1)
+    content_type = file.content_type or ""
+    filename = file.filename or "file"
+    if content_type not in settings.allowed_file_types:
+        raise HTTPException(status_code=400, detail="Attach a JPG, PNG or WebP image, or a PDF.")
+    if not file_content:
+        raise HTTPException(status_code=400, detail="The file is empty.")
+    if len(file_content) > settings.max_file_size:
+        limit = settings.max_file_size // (1024 * 1024)
+        raise HTTPException(status_code=400, detail=f"The file is larger than {limit} MB.")
+
+    question = prompt.strip() or "Please explain this file."
+    metadata = {"filename": filename, "content_type": content_type, "size": len(file_content)}
     try:
-        # Validate access
-        validate_chat_access(current_user.id, chat_id, db)
-
-        # Read file content
-        file_content = await file.read()
-        content_type = file.content_type or "application/octet-stream"
-        filename = file.filename or "unknown"
-
-        # Create user message with file info
-        if prompt.strip():
-            user_content = f"[File uploaded: {file.filename}]\n{prompt}"
-        else:
-            user_content = f"[File uploaded: {file.filename}]"
-
-        # Get AI response for file content (includes file processing internally)
+        history = ChatService.get_history(db, chat_id)
         ai_result = await ai_service.process_file_message(
-            file_content, content_type, filename, prompt
+            file_content, content_type, filename, question, history
         )
 
         user_message = ChatService.add_message(
             db,
             chat_id,
-            user_content,
+            question,
             "user",
-            "file",
-            file_metadata=ai_result.get("file_metadata", {}),
-            is_internal=True,
+            "pdf" if content_type == "application/pdf" else "image",
+            file_metadata=metadata,
         )
-
-        ai_response = f"{ai_result.get("content", "Sorry, I couldn't process the file.")} (Analyzed from file: {filename}) . anything you asked about the file (image/pdf) will be answered based on this description. answer like you saw the file visually. dont tell like 'Based on the text description provided,'"
-
-        # Add AI response
-        assistant_message = ChatService.add_message(
-            db,
-            chat_id,
-            ai_response,
-            "assistant",
-            "text",
-            model_used=ai_result.get("model_used", "unknown"),
-            processing_time=ai_result.get("processing_time", 0.0),
-            tokens_used=ai_result.get("tokens_used", 0),
-            is_internal=True,
+        # The file itself isn't stored. Its transcription is kept, hidden, for later questions.
+        if ai_result["file_notes"]:
+            ChatService.add_message(
+                db,
+                chat_id,
+                f"[Contents of the attached file {filename}]\n{ai_result['file_notes']}",
+                "user",
+                "file",
+                is_internal=True,
+            )
+        assistant_message = _save_reply(db, chat_id, ai_result)
+        chat_title = await _name_new_chat(
+            db, chat_id, current_user.id, history, f"{question} ({filename})", ai_result
         )
 
         log_endpoint_activity(
@@ -429,35 +434,19 @@ async def upload_file(
             current_user.email,
             get_client_ip(request),
             True,
-            {
-                "chat_id": chat_id,
-                "file_type": content_type,
-                "file_size": len(file_content),
-            },
+            {"chat_id": chat_id, "file_type": content_type, "file_size": len(file_content)},
         )
 
-        return {
-            "user_message": {
-                "id": user_message.id,
-                "content": user_message.content,
-                "role": user_message.role,
-                "file_metadata": user_message.file_metadata,
-                "created_at": user_message.created_at,
-            },
-            "assistant_message": {
-                "id": assistant_message.id,
-                "content": assistant_message.content,
-                "role": assistant_message.role,
-                "model_used": assistant_message.model_used,
-                "processing_time": assistant_message.processing_time,
-                "tokens_used": assistant_message.tokens_used,
-                "created_at": assistant_message.created_at,
-            },
-            "file_info": ai_result.get("file_metadata", {}),
+        response_data = {
+            "chat_id": chat_id,
+            "user_message": _message_summary(user_message),
+            "assistant_message": _message_summary(assistant_message),
+            "file_info": metadata,
         }
+        if chat_title:
+            response_data["chat_title"] = chat_title
+        return response_data
 
-    except HTTPException:
-        raise
     except Exception as e:
         log_endpoint_activity(
             "aiassistant",
@@ -469,7 +458,7 @@ async def upload_file(
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to upload file: {str(e)}",
+            detail="The file couldn't be processed. Try again.",
         )
 
 

@@ -32,6 +32,7 @@ class Classifier(Base):
     title = Column(Text, nullable=True)
     description = Column(Text, nullable=True)
     authors = Column(String(255), nullable=True)
+    origin = Column(String(255), nullable=True)  # where the model comes from
     blog_link = Column(String(500), nullable=True)
     paper_link = Column(String(500), nullable=True)
 
@@ -96,6 +97,7 @@ class Classifier(Base):
             "title": self.title,
             "description": self.description,
             "authors": self.authors,
+            "origin": self.origin,
             "blog_link": self.blog_link,
             "paper_link": self.paper_link,
             "disease_id": self.disease_id,

@@ -141,7 +141,7 @@ const ErrorMessage = styled(Typography)(({ theme }) => ({
   animation: `${slideInRight} 1s ease-out 0.6s both`,
   margin: "0 auto",
   marginBottom: theme.spacing(4),
-  color: "#666666",
+  color: "#4A5E5C",
   [theme.breakpoints.down("md")]: {
     fontSize: "1rem",
     padding: "0 20px",

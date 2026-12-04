@@ -71,7 +71,7 @@ function FAQ() {
       <Container maxWidth="lg">
         <Box sx={{ py: 4 }}>
           <Box sx={{ textAlign: "center", mb: 4 }}>
-            <HelpIcon sx={{ fontSize: "4rem", color: "#2563EB", mb: 2 }} />
+            <HelpIcon sx={{ fontSize: "4rem", color: "#0E6B66", mb: 2 }} />
             <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
               Frequently Asked Questions
             </Typography>
@@ -111,7 +111,7 @@ function FAQ() {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  backgroundColor: "#f8f9fa",
+                  backgroundColor: "#F5F8F8",
                   borderRadius: "12px",
                   "&.Mui-expanded": {
                     borderBottomLeftRadius: 0,

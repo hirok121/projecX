@@ -54,7 +54,7 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <Search sx={{ color: "#6B7280", fontSize: 28 }} />
+                <Search sx={{ color: "#4A5E5C", fontSize: 28 }} />
               </InputAdornment>
             ),
           }}
@@ -63,10 +63,10 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
             "& .MuiOutlinedInput-root": {
               backgroundColor: "white",
               fontSize: "1.1rem",
-              "& fieldset": { borderColor: "#E5E7EB" },
-              "&:hover fieldset": { borderColor: "#10B981" },
+              "& fieldset": { borderColor: "#D5DFDE" },
+              "&:hover fieldset": { borderColor: "#0E6B66" },
               "&.Mui-focused fieldset": {
-                borderColor: "#10B981",
+                borderColor: "#0E6B66",
                 borderWidth: 2,
               },
             },
@@ -89,12 +89,12 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
               px: 1,
               fontSize: "0.95rem",
               fontWeight: 500,
-              backgroundColor: categoryFilter === "all" ? "#10B981" : "#F3F4F6",
-              color: categoryFilter === "all" ? "white" : "#6B7280",
+              backgroundColor: categoryFilter === "all" ? "#0E6B66" : "#EDF2F2",
+              color: categoryFilter === "all" ? "white" : "#4A5E5C",
               border: "none",
               "&:hover": {
                 backgroundColor:
-                  categoryFilter === "all" ? "#059669" : "#E5E7EB",
+                  categoryFilter === "all" ? "#0A5450" : "#D5DFDE",
               },
             }}
           />
@@ -108,12 +108,12 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
                 fontSize: "0.95rem",
                 fontWeight: 500,
                 backgroundColor:
-                  categoryFilter === cat ? "#10B981" : "#F3F4F6",
-                color: categoryFilter === cat ? "white" : "#6B7280",
+                  categoryFilter === cat ? "#0E6B66" : "#EDF2F2",
+                color: categoryFilter === cat ? "white" : "#4A5E5C",
                 border: "none",
                 "&:hover": {
                   backgroundColor:
-                    categoryFilter === cat ? "#059669" : "#E5E7EB",
+                    categoryFilter === cat ? "#0A5450" : "#D5DFDE",
                 },
               }}
             />
@@ -124,9 +124,9 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
             startIcon={<Add />}
             onClick={() => onEdit(null)}
             sx={{
-              backgroundColor: "#10B981",
+              backgroundColor: "#0E6B66",
               px: 3,
-              "&:hover": { backgroundColor: "#059669" },
+              "&:hover": { backgroundColor: "#0A5450" },
             }}
           >
             Add Disease
@@ -139,7 +139,7 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
         <TableContainer>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: "#ECFDF5" }}>
+              <TableRow sx={{ backgroundColor: "#E6F2F0" }}>
                 <TableCell sx={{ fontWeight: 600 }}>Disease Name</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Category</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Modalities</TableCell>
@@ -162,7 +162,7 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
                   .map((disease) => (
                     <TableRow
                       key={disease.id}
-                      sx={{ "&:hover": { backgroundColor: "#F8F9FA" } }}
+                      sx={{ "&:hover": { backgroundColor: "#F5F8F8" } }}
                     >
                       <TableCell>
                         <Typography variant="subtitle2">
@@ -177,13 +177,18 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
                           label={disease.category || "N/A"}
                           size="small"
                           sx={{
-                            backgroundColor: "#ECFDF5",
-                            color: "#10B981",
+                            backgroundColor: "#E6F2F0",
+                            color: "#0E6B66",
                           }}
                         />
                       </TableCell>
                       <TableCell>
                         <Box display="flex" gap={0.5} flexWrap="wrap">
+                          {!disease.available_modalities?.length && (
+                            <Typography variant="caption" color="text.secondary">
+                              No model switched on
+                            </Typography>
+                          )}
                           {(disease.available_modalities || []).map((mod) => (
                             <Chip
                               key={mod}
@@ -222,7 +227,7 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
                           <IconButton
                             size="small"
                             onClick={() => onEdit(disease)}
-                            sx={{ color: "#10B981" }}
+                            sx={{ color: "#0E6B66" }}
                           >
                             <Edit fontSize="small" />
                           </IconButton>
@@ -254,7 +259,7 @@ function DiseaseTable({ diseases, onEdit, onDelete, onToggleActive }) {
             setRowsPerPage(parseInt(e.target.value, 10));
             setPage(0);
           }}
-          sx={{ borderTop: "1px solid #E8EAED" }}
+          sx={{ borderTop: "1px solid #D5DFDE" }}
         />
       </Paper>
     </Box>

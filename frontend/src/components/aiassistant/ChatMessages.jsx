@@ -1,191 +1,87 @@
-import { useRef, useEffect } from "react";
-import { Box, Typography, Skeleton } from "@mui/material";
+import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
+import { Box, Button, ButtonBase, CircularProgress, Skeleton, Typography } from "@mui/material";
+import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import MessageBubble from "./MessageBubble";
+import { colors, radius, type } from "../../theme/tokens";
 
-const ChatMessages = ({
-  messages,
-  isLoading = false,
-  loadingMessage = false,
-}) => {
-  const messagesEndRef = useRef(null);
+const STARTERS = [
+  "What does a low hemoglobin value mean?",
+  "Which tests check how well the liver works?",
+  "How should I prepare for an MRI scan?",
+];
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+const column = { width: "100%", maxWidth: 760, mx: "auto", px: { xs: 2, sm: 3 } };
 
+/** The conversation, or an invitation to start one. */
+function ChatMessages({ messages, loadingChat, replying, onAsk, onAttach }) {
+  const end = useRef(null);
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    end.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, replying]);
 
-  // Loading skeleton component
-  const MessageSkeleton = () => (
-    <Box
-      sx={{
-        display: "flex",
-        gap: 2,
-        p: 2,
-        maxWidth: "70%",
-        animation: "pulse 1.5s ease-in-out infinite",
-        "@keyframes pulse": {
-          "0%": { opacity: 1 },
-          "50%": { opacity: 0.7 },
-          "100%": { opacity: 1 },
-        },
-      }}
-    >
-      <Skeleton
-        variant="circular"
-        width={32}
-        height={32}
-        sx={{ flexShrink: 0 }}
-      />
-      <Box sx={{ flex: 1 }}>
-        <Skeleton variant="text" width="60%" height={20} sx={{ mb: 1 }} />
-        <Skeleton variant="text" width="90%" height={16} />
-        <Skeleton variant="text" width="75%" height={16} />
-        <Skeleton variant="text" width="40%" height={16} />
-      </Box>
-    </Box>
-  );
+  const waitingOnFile = Boolean(messages[messages.length - 1]?.file_metadata);
+
   return (
-    <Box
-      sx={{
-        flex: 1,
-        overflow: "auto",
-        py: 2,
-        px: 2,
-        background: "#fafafa",
-        minHeight: 0,
-        "&::-webkit-scrollbar": {
-          width: "4px",
-        },
-        "&::-webkit-scrollbar-track": {
-          background: "transparent",
-        },
-        "&::-webkit-scrollbar-thumb": {
-          background: "#cbd5e1",
-          borderRadius: "2px",
-          "&:hover": {
-            background: "#94a3b8",
-          },
-        },
-      }}
-    >
-      {messages.length === 0 && !isLoading ? (
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            height: "100%",
-            px: 3,
-            textAlign: "center",
-          }}
-        >
-          {/* Medical Icon */}
-          <Box
-            sx={{
-              width: 80,
-              height: 80,
-              borderRadius: "16px",
-              background: "linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              mb: 3,
-              boxShadow: "0 8px 24px rgba(14, 165, 233, 0.25)",
-            }}
-          >
-            <Typography sx={{ fontSize: "2.5rem" }}>🩺</Typography>
-          </Box>
-
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 700,
-              color: "#0f172a",
-              mb: 2,
-            }}
-          >
-            Health AI Assistant
+    <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}>
+      {loadingChat ? (
+        <Box sx={{ ...column, py: 3 }} role="status" aria-label="Loading the chat">
+          <Skeleton width="45%" sx={{ ml: "auto", mb: 2 }} />
+          <Skeleton width="90%" />
+          <Skeleton width="80%" />
+          <Skeleton width="60%" />
+        </Box>
+      ) : messages.length === 0 && !replying ? (
+        <Box sx={{ ...column, my: "auto", py: 4 }}>
+          <Typography component="h1" sx={{ fontSize: { xs: type.lg, sm: type.xl }, fontWeight: 700, lineHeight: 1.2, color: colors.ink }}>
+            Ask about your health, or share a report
           </Typography>
-
-          <Typography
-            variant="body1"
-            sx={{
-              color: "#64748b",
-              mb: 4,
-              maxWidth: 500,
-            }}
+          <ButtonBase
+            onClick={onAttach}
+            sx={{ mt: 2.5, width: "100%", display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 1.5, textAlign: "left", p: 2, border: `1.5px dashed ${colors.fieldBorder}`, borderRadius: `${radius.panel}px`, "&:hover": { backgroundColor: colors.primarySoft, borderColor: colors.primary }, "&.Mui-focusVisible": { outline: `3px solid ${colors.primary}`, outlineOffset: 2 } }}
           >
-            Ask me about various diseases, medical imaging analysis, lab results
-            interpretation, or general health guidance across our 15+ disease
-            categories.
-          </Typography>
-
-          {/* Quick question suggestions */}
-          <Box sx={{ display: "grid", gap: 1.5, maxWidth: 600 }}>
-            {[
-              "🔬 What diseases can this platform diagnose?",
-              "📊 How do I upload and analyze my medical images?",
-              "💊 Can you explain different lab test parameters?",
-              "🩺 What should I know about preventive health screening?",
-            ].map((question, index) => (
-              <Box
-                key={index}
-                sx={{
-                  p: 2,
-                  background: "#ffffff",
-                  borderRadius: "8px",
-                  border: "1px solid #e2e8f0",
-                  textAlign: "left",
-                  fontSize: "0.9rem",
-                  color: "#475569",
-                }}
-              >
+            <UploadFileOutlinedIcon sx={{ fontSize: 30, color: colors.primary }} />
+            <Box>
+              <Typography sx={{ fontWeight: 700, color: colors.ink }}>Add a lab report or scan</Typography>
+              <Typography sx={{ fontSize: type.sm, color: colors.muted }}>
+                Drop it anywhere here, or click to choose. JPG, PNG, WebP or PDF, up to 10 MB.
+              </Typography>
+            </Box>
+          </ButtonBase>
+          <Box sx={{ mt: 2.5, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5 }}>
+            {STARTERS.map((question) => (
+              <Button key={question} onClick={() => onAsk(question)} sx={{ px: 1, textAlign: "left", fontWeight: 400 }}>
                 {question}
-              </Box>
+              </Button>
             ))}
           </Box>
         </Box>
       ) : (
-        <>
+        <Box sx={{ ...column, py: 3, display: "flex", flexDirection: "column", gap: 3 }}>
           {messages.map((message) => (
             <MessageBubble key={message.id} message={message} />
           ))}
-
-          {/* Loading message for AI response */}
-          {loadingMessage && (
-            <MessageBubble message={loadingMessage} isLoading={true} />
-          )}
-
-          {/* Skeletons for loading state */}
-          {isLoading && (
-            <Box sx={{ px: 2 }}>
-              <MessageSkeleton />
+          {replying && (
+            <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1.25, color: colors.muted }}>
+              <CircularProgress size={18} />
+              <Typography sx={{ fontSize: type.sm }}>
+                {waitingOnFile ? "Reading your file. This can take up to a minute." : "Writing an answer…"}
+              </Typography>
             </Box>
           )}
-
-          <div ref={messagesEndRef} />
-        </>
+        </Box>
       )}
+      <div ref={end} />
     </Box>
   );
-};
+}
 
 ChatMessages.propTypes = {
-  messages: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      type: PropTypes.oneOf(["user", "ai"]).isRequired,
-      content: PropTypes.string.isRequired,
-      timestamp: PropTypes.string,
-    })
-  ).isRequired,
-  isLoading: PropTypes.bool,
-  loadingMessage: PropTypes.bool,
+  messages: PropTypes.array.isRequired,
+  loadingChat: PropTypes.bool,
+  replying: PropTypes.bool,
+  onAsk: PropTypes.func.isRequired,
+  onAttach: PropTypes.func.isRequired,
 };
 
 export default ChatMessages;

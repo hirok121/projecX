@@ -1,18 +1,16 @@
 import { useState } from "react";
 import { diseaseAPI } from "../services/diseaseAPI";
+import { apiErrorMessage } from "../utils/modelForm";
+
+const EMPTY_FORM = { name: "", description: "", category: "", blog_link: "" };
 
 export function useDiseaseManagement() {
   const [diseases, setDiseases] = useState([]);
   const [loading, setLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingDisease, setEditingDisease] = useState(null);
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    category: "",
-    available_modalities: [],
-    blog_link: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState("");
 
   const loadDiseases = async () => {
     try {
@@ -35,25 +33,18 @@ export function useDiseaseManagement() {
   };
 
   const openDialog = (disease = null) => {
-    if (disease) {
-      setEditingDisease(disease);
-      setFormData({
-        name: disease.name || "",
-        description: disease.description || "",
-        category: disease.category || "",
-        available_modalities: disease.available_modalities || [],
-        blog_link: disease.blog_link || "",
-      });
-    } else {
-      setEditingDisease(null);
-      setFormData({
-        name: "",
-        description: "",
-        category: "",
-        available_modalities: [],
-        blog_link: "",
-      });
-    }
+    setEditingDisease(disease);
+    setFormData(
+      disease
+        ? {
+            name: disease.name || "",
+            description: disease.description || "",
+            category: disease.category || "",
+            blog_link: disease.blog_link || "",
+          }
+        : EMPTY_FORM
+    );
+    setFormError("");
     setDialogOpen(true);
   };
 
@@ -63,26 +54,25 @@ export function useDiseaseManagement() {
   };
 
   const submitDisease = async () => {
+    // Empty optional fields are sent as null, which clears them.
+    const body = {
+      name: formData.name.trim(),
+      category: formData.category || null,
+      description: formData.description.trim() || null,
+      blog_link: formData.blog_link.trim() || null,
+    };
     try {
       setLoading(true);
-      if (editingDisease) {
-        await diseaseAPI.updateDisease(editingDisease.id, formData);
-      } else {
-        await diseaseAPI.createDisease(formData);
-      }
+      setFormError("");
+      if (editingDisease) await diseaseAPI.updateDisease(editingDisease.id, body);
+      else await diseaseAPI.createDisease(body);
       closeDialog();
       await loadDiseases();
-      return {
-        success: true,
-        message: editingDisease
-          ? "Disease updated successfully"
-          : "Disease created successfully",
-      };
+      return { success: true, message: editingDisease ? "Disease saved" : "Disease added" };
     } catch (err) {
-      return {
-        success: false,
-        error: err.response?.data?.detail || "Failed to save disease",
-      };
+      const error = apiErrorMessage(err, "Failed to save disease");
+      setFormError(error); // shown inside the dialog, which stays open
+      return { success: false, error };
     } finally {
       setLoading(false);
     }
@@ -110,19 +100,13 @@ export function useDiseaseManagement() {
   };
 
   const toggleActive = async (diseaseId) => {
+    const current = diseases.find((d) => d.id === diseaseId);
     try {
-      const updatedDisease = await diseaseAPI.toggleDiseaseActive(diseaseId);
+      const updated = await diseaseAPI.updateDisease(diseaseId, { is_active: !current?.is_active });
       await loadDiseases();
-      const status = updatedDisease.is_active ? "activated" : "deactivated";
-      return { 
-        success: true, 
-        message: `Disease ${status} successfully` 
-      };
+      return { success: true, message: `Disease switched ${updated.is_active ? "on" : "off"}` };
     } catch (err) {
-      return { 
-        success: false, 
-        error: err.response?.data?.detail || "Failed to toggle disease status" 
-      };
+      return { success: false, error: apiErrorMessage(err, "Failed to change the disease's status") };
     }
   };
 
@@ -132,6 +116,7 @@ export function useDiseaseManagement() {
     dialogOpen,
     editingDisease,
     formData,
+    formError,
     setFormData,
     loadDiseases,
     openDialog,

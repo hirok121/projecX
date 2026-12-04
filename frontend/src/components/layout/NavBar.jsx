@@ -16,6 +16,7 @@ import Avatar from "@mui/material/Avatar";
 import Tooltip from "@mui/material/Tooltip";
 import Container from "@mui/material/Container";
 import { useTheme, createTheme, ThemeProvider } from "@mui/material/styles";
+import { colors, fontFamily } from "../../theme/tokens";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import LinearProgress from "@mui/material/LinearProgress";
 import Chip from "@mui/material/Chip";
@@ -58,8 +59,14 @@ LinkBehavior.propTypes = {
 
 // Create isolated theme for NavBar
 const navBarTheme = createTheme({
+  palette: {
+    primary: { main: colors.primary, dark: colors.primaryDark, contrastText: "#FFFFFF" },
+    text: { primary: colors.ink, secondary: colors.muted },
+  },
   typography: {
+    fontFamily,
     fontSize: 14,
+    button: { textTransform: "none", fontWeight: 700 },
   },
 });
 
@@ -152,9 +159,9 @@ function NavBar() {
           onClick={onDrawerClose}
           size="small"
           sx={{
-            color: "#2C3E50",
+            color: "#16302F",
             "&:hover": {
-              backgroundColor: "#ECFDF5",
+              backgroundColor: "#E6F2F0",
             },
           }}
         >
@@ -177,16 +184,16 @@ function NavBar() {
                 py: 1.2,
                 px: 3,
                 backgroundColor:
-                  location.pathname === item.path ? "#ECFDF5" : "transparent",
+                  location.pathname === item.path ? "#E6F2F0" : "transparent",
                 "&:hover": {
-                  backgroundColor: "#ECFDF5",
+                  backgroundColor: "#E6F2F0",
                 },
               }}
             >
               <ListItemIcon
                 sx={{
                   color:
-                    location.pathname === item.path ? "#10B981" : "#5D6D7E",
+                    location.pathname === item.path ? "#0E6B66" : "#4A5E5C",
                   minWidth: "40px",
                   "& .MuiSvgIcon-root": {
                     fontSize: "1.2rem",
@@ -201,7 +208,7 @@ function NavBar() {
                   fontWeight: 600,
                   fontSize: "0.95rem",
                   color:
-                    location.pathname === item.path ? "#10B981" : "#2C3E50",
+                    location.pathname === item.path ? "#0E6B66" : "#16302F",
                 }}
               />
               {(item.label === "Diagnosis Tool" ||
@@ -212,7 +219,7 @@ function NavBar() {
                   sx={{
                     height: 18,
                     fontSize: "0.6rem",
-                    backgroundColor: "#10B981",
+                    backgroundColor: "#0E6B66",
                     color: "white",
                     fontWeight: 600,
                   }}
@@ -242,15 +249,15 @@ function NavBar() {
                 sx={{
                   mb: 1,
                   backgroundColor: "transparent",
-                  color: "#10B981",
-                  border: "1px solid #10B981",
+                  color: "#0E6B66",
+                  border: "1px solid #0E6B66",
                   fontWeight: 600,
                   fontSize: "0.9rem",
                   py: 1.2,
                   textTransform: "none",
                   "&:hover": {
-                    backgroundColor: "#ECFDF5",
-                    borderColor: "#059669",
+                    backgroundColor: "#E6F2F0",
+                    borderColor: "#0A5450",
                   },
                 }}
               >
@@ -263,7 +270,7 @@ function NavBar() {
                 onClick={onDrawerClose}
                 startIcon={<PersonAddIcon />}
                 sx={{
-                  backgroundColor: "#10B981",
+                  backgroundColor: "#0E6B66",
                   color: "white",
                   fontWeight: 600,
                   fontSize: "0.9rem",
@@ -271,7 +278,7 @@ function NavBar() {
                   textTransform: "none",
                   boxShadow: "none",
                   "&:hover": {
-                    backgroundColor: "#059669",
+                    backgroundColor: "#0A5450",
                   },
                 }}
               >
@@ -317,7 +324,7 @@ function NavBar() {
         position="static"
         sx={{
           backgroundColor: "#FFFFFF",
-          borderBottom: "1px solid #E8EAED",
+          borderBottom: "1px solid #D5DFDE",
           boxShadow: "none",
         }}
       >
@@ -332,10 +339,10 @@ function NavBar() {
               aria-label="open navigation drawer"
               sx={{
                 mr: 1,
-                color: "#2C3E50",
+                color: "#16302F",
                 borderRadius: "8px",
                 "&:hover": {
-                  backgroundColor: "#ECFDF5",
+                  backgroundColor: "#E6F2F0",
                   transform: "scale(1.05)",
                 },
                 transition: "all 0.2s ease",
@@ -357,7 +364,7 @@ function NavBar() {
                 minWidth: "auto",
                 borderRadius: "16px",
                 "&:hover": {
-                  backgroundColor: "rgba(37, 99, 235, 0.08)",
+                  backgroundColor: "rgba(14, 107, 102, 0.08)",
                   transform: "scale(1.02)",
                 },
                 transition: "all 0.3s ease",
@@ -383,7 +390,7 @@ function NavBar() {
                     to={item.path}
                     sx={{
                       color:
-                        location.pathname === item.path ? "#10B981" : "#5D6D7E",
+                        location.pathname === item.path ? "#0E6B66" : "#4A5E5C",
                       mx: 0.5,
                       px: 2,
                       py: 1,
@@ -393,11 +400,11 @@ function NavBar() {
                       position: "relative",
                       backgroundColor:
                         location.pathname === item.path
-                          ? "#ECFDF5"
+                          ? "#E6F2F0"
                           : "transparent",
                       "&:hover": {
-                        backgroundColor: "#ECFDF5",
-                        color: "#10B981",
+                        backgroundColor: "#E6F2F0",
+                        color: "#0E6B66",
                         transform: "translateY(-2px)",
                         "& .nav-underline": {
                           width: "100%",
@@ -417,7 +424,7 @@ function NavBar() {
                           right: -8,
                           height: 16,
                           fontSize: "0.55rem",
-                          backgroundColor: "#10B981",
+                          backgroundColor: "#0E6B66",
                           color: "white",
                           fontWeight: 600,
                         }}
@@ -432,7 +439,7 @@ function NavBar() {
                         transform: "translateX(-50%)",
                         width: location.pathname === item.path ? "100%" : 0,
                         height: 2,
-                        backgroundColor: "#10B981",
+                        backgroundColor: "#0E6B66",
                         borderRadius: 1,
                         transition: "width 0.2s ease",
                       }}
@@ -473,7 +480,7 @@ function NavBar() {
                       <Typography
                         variant="caption"
                         sx={{
-                          color: "#666666",
+                          color: "#4A5E5C",
                           fontSize: "0.75rem",
                           maxWidth: "150px",
                           overflow: "hidden",
@@ -501,13 +508,13 @@ function NavBar() {
                     >
                       <Avatar
                         sx={{
-                          backgroundColor: "#10B981",
+                          backgroundColor: "#0E6B66",
                           width: { xs: 40, sm: 46 },
                           height: { xs: 40, sm: 46 },
                           color: "white",
                           fontWeight: 600,
                           fontSize: "1.2rem",
-                          boxShadow: "0 2px 8px rgba(16, 185, 129, 0.2)",
+                          boxShadow: "0 2px 8px rgba(14, 107, 102, 0.2)",
                         }}
                         alt={user?.full_name || user?.email || "User"}
                         src={user?.avatar_url || undefined}
@@ -538,9 +545,9 @@ function NavBar() {
                   to="/signin"
                   startIcon={<LoginIcon />}
                   sx={{
-                    color: "#10B981",
+                    color: "#0E6B66",
                     backgroundColor: "transparent",
-                    border: "1px solid #10B981",
+                    border: "1px solid #0E6B66",
                     borderRadius: "8px",
                     px: 3,
                     py: 1,
@@ -548,9 +555,9 @@ function NavBar() {
                     fontSize: "0.9rem",
                     textTransform: "none",
                     "&:hover": {
-                      backgroundColor: "#ECFDF5",
-                      borderColor: "#059669",
-                      color: "#059669",
+                      backgroundColor: "#E6F2F0",
+                      borderColor: "#0A5450",
+                      color: "#0A5450",
                     },
                     transition: "all 0.2s ease",
                   }}
@@ -565,7 +572,7 @@ function NavBar() {
                   startIcon={<PersonAddIcon />}
                   sx={{
                     color: "white",
-                    backgroundColor: "#10B981",
+                    backgroundColor: "#0E6B66",
                     borderRadius: "8px",
                     px: 3,
                     py: 1,
@@ -574,8 +581,8 @@ function NavBar() {
                     textTransform: "none",
                     boxShadow: "none",
                     "&:hover": {
-                      backgroundColor: "#059669",
-                      boxShadow: "0 2px 8px rgba(16, 185, 129, 0.2)",
+                      backgroundColor: "#0A5450",
+                      boxShadow: "0 2px 8px rgba(14, 107, 102, 0.2)",
                     },
                     transition: "all 0.2s ease",
                   }}
@@ -596,9 +603,9 @@ function NavBar() {
             width: "100%",
             top: 0,
             zIndex: 1200,
-            background: "#ECFDF5",
+            background: "#E6F2F0",
             "& .MuiLinearProgress-bar": {
-              backgroundColor: "#10B981",
+              backgroundColor: "#0E6B66",
             },
           }}
         />
@@ -665,9 +672,9 @@ function NavBar() {
                   position: "absolute",
                   top: 16,
                   right: 16,
-                  color: "#2C3E50",
+                  color: "#16302F",
                   "&:hover": {
-                    backgroundColor: "#ECFDF5",
+                    backgroundColor: "#E6F2F0",
                   },
                 }}
               >
@@ -678,7 +685,7 @@ function NavBar() {
                   width: 72,
                   height: 72,
                   mb: 2,
-                  backgroundColor: "#10B981",
+                  backgroundColor: "#0E6B66",
                   color: "white",
                   fontWeight: 600,
                   fontSize: "1.8rem",
@@ -709,7 +716,7 @@ function NavBar() {
               <Typography
                 variant="body2"
                 sx={{
-                  color: "#666666",
+                  color: "#4A5E5C",
                   fontWeight: 500,
                   fontSize: "0.85rem",
                   textAlign: "center",
@@ -724,7 +731,7 @@ function NavBar() {
                   size="small"
                   sx={{
                     mt: 1,
-                    backgroundColor: "#059669",
+                    backgroundColor: "#0A5450",
                     color: "white",
                     fontWeight: 600,
                     fontSize: "0.7rem",
@@ -736,7 +743,7 @@ function NavBar() {
                   size="small"
                   sx={{
                     mt: 1,
-                    backgroundColor: "#10B981",
+                    backgroundColor: "#0E6B66",
                     color: "white",
                     fontWeight: 600,
                     fontSize: "0.7rem",
@@ -748,7 +755,7 @@ function NavBar() {
                   size="small"
                   sx={{
                     mt: 1,
-                    backgroundColor: "#34D399",
+                    backgroundColor: "#3F8F89",
                     color: "white",
                     fontWeight: 600,
                     fontSize: "0.7rem",
@@ -776,13 +783,13 @@ function NavBar() {
                         backgroundColor:
                           item.label === "Logout"
                             ? "rgba(239, 68, 68, 0.08)"
-                            : "#ECFDF5",
+                            : "#E6F2F0",
                       },
                     }}
                   >
                     <ListItemIcon
                       sx={{
-                        color: item.label === "Logout" ? "#EF4444" : "#10B981",
+                        color: item.label === "Logout" ? "#B42318" : "#0E6B66",
                         minWidth: "44px",
                         "& .MuiSvgIcon-root": {
                           fontSize: "1.4rem",
@@ -796,7 +803,7 @@ function NavBar() {
                       primaryTypographyProps={{
                         fontWeight: 600,
                         fontSize: "0.95rem",
-                        color: item.label === "Logout" ? "#EF4444" : "#2C3E50",
+                        color: item.label === "Logout" ? "#B42318" : "#16302F",
                       }}
                     />{" "}
                     {item.label === "Admin Console" && (
@@ -806,7 +813,7 @@ function NavBar() {
                         sx={{
                           height: 18,
                           fontSize: "0.6rem",
-                          backgroundColor: isSuperuser ? "#059669" : "#10B981",
+                          backgroundColor: isSuperuser ? "#0A5450" : "#0E6B66",
                           color: "white",
                           fontWeight: 600,
                         }}

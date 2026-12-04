@@ -7,14 +7,16 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.db.connection import get_db
+from app.routers.dependencies import get_current_admin
 from app.services.disease_service import DiseaseService
 from app.schemas.disease import DiseaseCreate, DiseaseUpdate, DiseaseResponse
 from app.core.logging import log_endpoint_activity, track_endpoint_performance
 
 router = APIRouter(prefix="/diseases", tags=["diseases"])
+ADMIN_ONLY = [Depends(get_current_admin)]
 
 
-@router.post("/", response_model=DiseaseResponse)
+@router.post("/", response_model=DiseaseResponse, dependencies=ADMIN_ONLY)
 @track_endpoint_performance("disease", "create")
 def create_disease(disease_data: DiseaseCreate, db: Session = Depends(get_db)):
     """Create a new disease with automatic storage directory creation."""
@@ -62,12 +64,12 @@ def get_disease(disease_id: int, db: Session = Depends(get_db)):
     return DiseaseService.get_disease(db=db, disease_id=disease_id)
 
 
-@router.put("/{disease_id}", response_model=DiseaseResponse)
+@router.patch("/{disease_id}", response_model=DiseaseResponse, dependencies=ADMIN_ONLY)
 @track_endpoint_performance("disease", "update")
 def update_disease(
     disease_id: int, disease_data: DiseaseUpdate, db: Session = Depends(get_db)
 ):
-    """Update a disease."""
+    """Change any of a disease's fields, including switching it on or off (is_active)."""
     log_endpoint_activity(
         "disease", "update_disease", additional_info={"disease_id": disease_id}
     )
@@ -77,24 +79,7 @@ def update_disease(
     )
 
 
-@router.patch("/{disease_id}/toggle-active")
-@track_endpoint_performance("disease", "toggle_active")
-def toggle_disease_active(disease_id: int, db: Session = Depends(get_db)):
-    """
-    Toggle disease active status (activate/deactivate).
-    
-    Toggles the is_active field between True and False.
-    """
-    log_endpoint_activity(
-        "disease",
-        "toggle_disease_active",
-        additional_info={"disease_id": disease_id},
-    )
-
-    return DiseaseService.toggle_disease_active(db=db, disease_id=disease_id)
-
-
-@router.delete("/{disease_id}")
+@router.delete("/{disease_id}", dependencies=ADMIN_ONLY)
 @track_endpoint_performance("disease", "delete")
 def delete_disease(disease_id: int, db: Session = Depends(get_db)):
     """Delete a disease and its storage directory."""

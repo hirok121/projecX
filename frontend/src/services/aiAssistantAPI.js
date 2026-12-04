@@ -1,6 +1,9 @@
 import api from './api';
 import logger from '../utils/logger';
 
+// A reply can take far longer than the app's default request timeout.
+const REPLY_TIMEOUT_MS = 150000;
+
 // AI Assistant API service
 export const aiAssistantService = {
   // Chat management
@@ -96,7 +99,7 @@ export const aiAssistantService = {
       const response = await api.post(`/aiassistant/chats/${chatId}/messages`, {
         content: content.trim(),
         message_type: "text"
-      });
+      }, { timeout: REPLY_TIMEOUT_MS });
       return {
         success: true,
         data: response.data
@@ -105,7 +108,7 @@ export const aiAssistantService = {
       logger.error('Error sending message:', error);
       return {
         success: false,
-        error: error.response?.data?.error || 'Failed to send message'
+        error: error.response?.data?.detail || 'Failed to send message'
       };
     }
   },
@@ -154,7 +157,8 @@ export const aiAssistantService = {
       const response = await api.post(`/aiassistant/chats/${chatId}/files`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
-        }
+        },
+        timeout: REPLY_TIMEOUT_MS
       });
       return {
         success: true,
@@ -164,7 +168,7 @@ export const aiAssistantService = {
       logger.error('Error uploading image:', error);
       return {
         success: false,
-        error: error.response?.data?.detail || error.response?.data?.error || 'Failed to upload image'
+        error: error.response?.data?.detail || 'The file could not be sent'
       };
     }
   }
