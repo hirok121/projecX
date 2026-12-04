@@ -61,7 +61,7 @@ function AdminDebugConsole() {
     checkSystemInfo();
   }, [checkSystemInfo]);
 
-  const InfoCard = ({ title, icon: Icon, data, color = "#10B981" }) => (
+  const InfoCard = ({ title, icon: Icon, data, color = "#0E6B66" }) => (
     <Card sx={{ height: "100%" }}>
       <CardContent>
         <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
@@ -78,7 +78,7 @@ function AdminDebugConsole() {
               display: "flex",
               justifyContent: "space-between",
               py: 1,
-              borderBottom: "1px solid #F3F4F6",
+              borderBottom: "1px solid #EDF2F2",
             }}
           >
             <Typography variant="body2" color="text.secondary" fontWeight={500}>
@@ -90,9 +90,9 @@ function AdminDebugConsole() {
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               {typeof value === "boolean" ? (
                 value ? (
-                  <CheckCircle sx={{ fontSize: 18, color: "#10B981" }} />
+                  <CheckCircle sx={{ fontSize: 18, color: "#0E6B66" }} />
                 ) : (
-                  <Error sx={{ fontSize: 18, color: "#EF4444" }} />
+                  <Error sx={{ fontSize: 18, color: "#B42318" }} />
                 )
               ) : null}
               <Typography
@@ -101,10 +101,10 @@ function AdminDebugConsole() {
                 sx={{
                   color:
                     typeof value === "string" && value.includes("✓")
-                      ? "#10B981"
+                      ? "#0E6B66"
                       : typeof value === "string" && value.includes("✗")
-                      ? "#EF4444"
-                      : "#2C3E50",
+                      ? "#B42318"
+                      : "#16302F",
                   maxWidth: 300,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -128,15 +128,15 @@ function AdminDebugConsole() {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#F8F9FA" }}>
+    <Box sx={{ minHeight: "100vh", backgroundColor: "#F5F8F8" }}>
       <AdminNavbar />
       <Container maxWidth="xl" sx={{ py: 6 }}>
         {/* Header */}
         <Box sx={{ mb: 5 }}>
           <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-            <BugReport sx={{ fontSize: 40, color: "#10B981", mr: 2 }} />
+            <BugReport sx={{ fontSize: 40, color: "#0E6B66", mr: 2 }} />
             <Box>
-              <Typography variant="h3" fontWeight={700} color="#2C3E50">
+              <Typography variant="h3" fontWeight={700} color="#16302F">
                 Debug Console
               </Typography>
               <Typography variant="body1" color="text.secondary">
@@ -149,8 +149,8 @@ function AdminDebugConsole() {
             variant="contained"
             startIcon={<Refresh />}
             sx={{
-              backgroundColor: "#10B981",
-              "&:hover": { backgroundColor: "#059669" },
+              backgroundColor: "#0E6B66",
+              "&:hover": { backgroundColor: "#0A5450" },
               mt: 2,
             }}
           >
@@ -164,7 +164,7 @@ function AdminDebugConsole() {
             <InfoCard
               title="User Information"
               icon={Person}
-              color="#10B981"
+              color="#0E6B66"
               data={{
                 currentUser: systemInfo.currentUser,
                 fullName: systemInfo.fullName,
@@ -181,7 +181,7 @@ function AdminDebugConsole() {
             <InfoCard
               title="Authentication Tokens"
               icon={Token}
-              color="#10B981"
+              color="#0E6B66"
               data={{
                 accessToken: systemInfo.accessToken,
                 refreshToken: systemInfo.refreshToken,
@@ -194,7 +194,7 @@ function AdminDebugConsole() {
             <InfoCard
               title="API Configuration"
               icon={Api}
-              color="#10B981"
+              color="#0E6B66"
               data={{
                 apiBaseUrl: systemInfo.apiBaseUrl,
                 currentUrl: systemInfo.currentUrl,
@@ -207,7 +207,7 @@ function AdminDebugConsole() {
             <InfoCard
               title="System Information"
               icon={Computer}
-              color="#10B981"
+              color="#0E6B66"
               data={{
                 browser: systemInfo.browser,
                 timestamp: systemInfo.timestamp,

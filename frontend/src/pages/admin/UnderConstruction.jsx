@@ -15,7 +15,7 @@ function UnderConstruction() {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#F8F9FA" }}>
+    <Box sx={{ minHeight: "100vh", backgroundColor: "#F5F8F8" }}>
       <AdminNavbar />
 
       <Container maxWidth="md" sx={{ py: 8 }}>
@@ -32,7 +32,7 @@ function UnderConstruction() {
           <Construction
             sx={{
               fontSize: 120,
-              color: "#10B981",
+              color: "#0E6B66",
               mb: 4,
               animation: "bounce 2s infinite",
               "@keyframes bounce": {
@@ -50,7 +50,7 @@ function UnderConstruction() {
             variant="h2"
             sx={{
               fontWeight: 700,
-              color: "#2C3E50",
+              color: "#16302F",
               mb: 2,
               fontSize: { xs: "2rem", md: "3rem" },
             }}
@@ -62,7 +62,7 @@ function UnderConstruction() {
             variant="h5"
             sx={{
               fontWeight: 600,
-              color: "#6B7280",
+              color: "#4A5E5C",
               mb: 4,
             }}
           >
@@ -72,7 +72,7 @@ function UnderConstruction() {
           <Typography
             variant="body1"
             sx={{
-              color: "#9CA3AF",
+              color: "#5E716F",
               mb: 6,
               maxWidth: 500,
             }}
@@ -87,15 +87,15 @@ function UnderConstruction() {
             startIcon={<ArrowBack />}
             onClick={handleGoBack}
             sx={{
-              backgroundColor: "#10B981",
+              backgroundColor: "#0E6B66",
               px: 4,
               py: 1.5,
               fontSize: "1rem",
               fontWeight: 600,
               "&:hover": {
-                backgroundColor: "#059669",
+                backgroundColor: "#0A5450",
                 transform: "translateY(-2px)",
-                boxShadow: "0 8px 24px rgba(16, 185, 129, 0.3)",
+                boxShadow: "0 8px 24px rgba(14, 107, 102, 0.3)",
               },
               transition: "all 0.3s ease",
             }}

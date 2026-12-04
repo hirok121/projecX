@@ -129,7 +129,7 @@ const AdminBlogManagement = () => {
             variant="h4"
             sx={{
               fontWeight: 700,
-              color: "#1F2937",
+              color: "#16302F",
             }}
           >
             Blog Management
@@ -139,16 +139,16 @@ const AdminBlogManagement = () => {
             startIcon={<AddIcon />}
             onClick={handleCreateBlog}
             sx={{
-              bgcolor: "#10B981",
+              bgcolor: "#0E6B66",
               color: "white",
               fontWeight: 600,
               px: 3,
               py: 1,
               borderRadius: 2,
-              boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
+              boxShadow: "0 4px 12px rgba(14, 107, 102, 0.3)",
               "&:hover": {
-                bgcolor: "#059669",
-                boxShadow: "0 6px 16px rgba(16, 185, 129, 0.4)",
+                bgcolor: "#0A5450",
+                boxShadow: "0 6px 16px rgba(14, 107, 102, 0.4)",
               },
             }}
           >
@@ -166,7 +166,7 @@ const AdminBlogManagement = () => {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon sx={{ color: "#10B981" }} />
+                  <SearchIcon sx={{ color: "#0E6B66" }} />
                 </InputAdornment>
               ),
             }}
@@ -175,10 +175,10 @@ const AdminBlogManagement = () => {
                 borderRadius: 3,
                 bgcolor: "white",
                 "&:hover fieldset": {
-                  borderColor: "#10B981",
+                  borderColor: "#0E6B66",
                 },
                 "&.Mui-focused fieldset": {
-                  borderColor: "#10B981",
+                  borderColor: "#0E6B66",
                   borderWidth: 2,
                 },
               },
@@ -196,14 +196,14 @@ const AdminBlogManagement = () => {
         {/* Loading State */}
         {loading ? (
           <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-            <CircularProgress sx={{ color: "#10B981" }} size={60} />
+            <CircularProgress sx={{ color: "#0E6B66" }} size={60} />
           </Box>
         ) : blogs.length === 0 ? (
           <Box
             sx={{
               textAlign: "center",
               py: 8,
-              bgcolor: "#F9FAFB",
+              bgcolor: "#F5F8F8",
               borderRadius: 3,
             }}
           >
@@ -218,8 +218,8 @@ const AdminBlogManagement = () => {
               onClick={handleCreateBlog}
               sx={{
                 mt: 3,
-                bgcolor: "#10B981",
-                "&:hover": { bgcolor: "#059669" },
+                bgcolor: "#0E6B66",
+                "&:hover": { bgcolor: "#0A5450" },
               }}
             >
               Create First Blog
@@ -263,14 +263,14 @@ const AdminBlogManagement = () => {
                     "& .MuiPaginationItem-root": {
                       fontWeight: 600,
                       "&.Mui-selected": {
-                        bgcolor: "#10B981",
+                        bgcolor: "#0E6B66",
                         color: "white",
                         "&:hover": {
-                          bgcolor: "#059669",
+                          bgcolor: "#0A5450",
                         },
                       },
                       "&:hover": {
-                        bgcolor: "#ECFDF5",
+                        bgcolor: "#E6F2F0",
                       },
                     },
                   }}
@@ -290,7 +290,7 @@ const AdminBlogManagement = () => {
           <DialogTitle
             sx={{
               fontWeight: 700,
-              color: "#1F2937",
+              color: "#16302F",
             }}
           >
             Delete Blog Post
@@ -305,10 +305,10 @@ const AdminBlogManagement = () => {
             <Button
               onClick={handleDeleteCancel}
               sx={{
-                color: "#6B7280",
+                color: "#4A5E5C",
                 fontWeight: 600,
                 "&:hover": {
-                  bgcolor: "#F3F4F6",
+                  bgcolor: "#EDF2F2",
                 },
               }}
             >
@@ -318,10 +318,10 @@ const AdminBlogManagement = () => {
               onClick={handleDeleteConfirm}
               variant="contained"
               sx={{
-                bgcolor: "#EF4444",
+                bgcolor: "#B42318",
                 fontWeight: 600,
                 "&:hover": {
-                  bgcolor: "#DC2626",
+                  bgcolor: "#B42318",
                 },
               }}
             >

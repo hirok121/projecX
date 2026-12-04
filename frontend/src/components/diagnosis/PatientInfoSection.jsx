@@ -1,7 +1,9 @@
 import PropTypes from "prop-types";
-import { Typography, Grid, TextField, MenuItem, Box, Paper } from "@mui/material";
-import PersonIcon from "@mui/icons-material/Person";
+import { Box, MenuItem, TextField, Typography } from "@mui/material";
+import { colors, type } from "../../theme/tokens";
+import { isValidAge } from "../../utils/resultFormat";
 
+/** Patient details at the top of the form. Required; shown on the printed result. */
 function PatientInfoSection({
   patientName,
   setPatientName,
@@ -10,103 +12,63 @@ function PatientInfoSection({
   patientSex,
   setPatientSex,
 }) {
+  const ageInvalid = patientAge !== "" && !isValidAge(patientAge);
+
   return (
-    <Paper
-      sx={{
-        p: 3,
-        mb: 3,
-        borderRadius: 2,
-        backgroundColor: "#F9FAFB",
-        border: "1px solid #E5E7EB",
-      }}
+    <Box
+      component="fieldset"
+      sx={{ border: 0, p: 0, m: 0, mb: 3, pb: 3, borderBottom: `1px solid ${colors.line}` }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-        <PersonIcon sx={{ color: "#10B981" }} />
-        <Typography variant="h6" sx={{ fontWeight: 600, color: "#374151" }}>
-          Patient Information
-        </Typography>
+      <Box component="legend" sx={{ p: 0, mb: 0.5, fontWeight: 700, color: colors.ink }}>
+        Patient details
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Optional - Provide patient details for record keeping
+      <Typography sx={{ color: colors.muted, fontSize: type.sm, mb: 2 }}>
+        Printed on the result so it can be matched to the right person.
       </Typography>
 
-      <Grid container spacing={2}>
-        <Grid item xs={12} md={6}>
-          <TextField
-            fullWidth
-            label="Patient Name"
-            placeholder="Enter full name"
-            value={patientName}
-            onChange={(e) => setPatientName(e.target.value)}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                backgroundColor: "#FFFFFF",
-                "&.Mui-focused fieldset": {
-                  borderColor: "#10B981",
-                },
-              },
-              "& .MuiInputLabel-root.Mui-focused": {
-                color: "#10B981",
-              },
-            }}
-          />
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <TextField
-            fullWidth
-            label="Age"
-            type="number"
-            placeholder="Years"
-            value={patientAge}
-            onChange={(e) => setPatientAge(e.target.value)}
-            slotProps={{
-              htmlInput: { min: 0, max: 150 },
-            }}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                backgroundColor: "#FFFFFF",
-                "&.Mui-focused fieldset": {
-                  borderColor: "#10B981",
-                },
-              },
-              "& .MuiInputLabel-root.Mui-focused": {
-                color: "#10B981",
-              },
-            }}
-          />
-        </Grid>
-        <Grid item xs={6} md={3}>
-          <TextField
-            fullWidth
-            select
-            label="Gender"
-            value={patientSex}
-            onChange={(e) => setPatientSex(e.target.value)}
-            SelectProps={{
-              displayEmpty: true,
-            }}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                backgroundColor: "#FFFFFF",
-                "&.Mui-focused fieldset": {
-                  borderColor: "#10B981",
-                },
-              },
-              "& .MuiInputLabel-root.Mui-focused": {
-                color: "#10B981",
-              },
-            }}
-          >
-            <MenuItem value="">
-              <em>Select</em>
-            </MenuItem>
-            <MenuItem value="Male">Male</MenuItem>
-            <MenuItem value="Female">Female</MenuItem>
-            <MenuItem value="Other">Other</MenuItem>
-          </TextField>
-        </Grid>
-      </Grid>
-    </Paper>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr 1fr", sm: "minmax(0, 2fr) 7rem 10rem" },
+          gap: 2,
+        }}
+      >
+        <TextField
+          label="Name"
+          required
+          size="small"
+          value={patientName}
+          onChange={(e) => setPatientName(e.target.value)}
+          autoComplete="name"
+          sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, backgroundColor: colors.paper }}
+        />
+        <TextField
+          label="Age"
+          required
+          size="small"
+          type="number"
+          value={patientAge}
+          onChange={(e) => setPatientAge(e.target.value)}
+          inputProps={{ min: 0, max: 120, inputMode: "numeric" }}
+          error={ageInvalid}
+          helperText={ageInvalid ? "Enter an age from 0 to 120" : undefined}
+          sx={{ backgroundColor: colors.paper }}
+        />
+        <TextField
+          select
+          label="Sex"
+          required
+          size="small"
+          value={patientSex}
+          onChange={(e) => setPatientSex(e.target.value)}
+          sx={{ backgroundColor: colors.paper }}
+        >
+          <MenuItem value="Male">Male</MenuItem>
+          <MenuItem value="Female">Female</MenuItem>
+          <MenuItem value="Other">Other</MenuItem>
+        </TextField>
+      </Box>
+    </Box>
   );
 }
 

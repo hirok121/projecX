@@ -36,7 +36,7 @@ function AdminLayout() {
 
   logger.log("AdminLayout - rendering admin interface");
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#f5f5f5" }}>
+    <Box sx={{ minHeight: "100vh", backgroundColor: "#EDF2F2" }}>
       <AdminNavbar />
       <Container maxWidth="xl" sx={{ py: 3 }}>
         <Paper

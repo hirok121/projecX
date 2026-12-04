@@ -2,78 +2,78 @@ import React from "react";
 import PropTypes from "prop-types";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
+import { fontFamily as tokenFont } from "./tokens";
 
 // Green theme for website/landing pages
 const websiteTheme = createTheme({
   palette: {
     primary: {
-      main: "#10B981", // Green
-      light: "#34D399",
-      dark: "#059669",
+      main: "#0E6B66", // Green
+      light: "#3F8F89",
+      dark: "#0A5450",
       contrastText: "#FFFFFF",
     },
     secondary: {
-      main: "#34D399",
-      light: "#6EE7B7",
-      dark: "#10B981",
+      main: "#3F8F89",
+      light: "#A9D3CF",
+      dark: "#0E6B66",
       contrastText: "#FFFFFF",
     },
     background: {
-      default: "#F8F9FA",
+      default: "#F5F8F8",
       paper: "#FFFFFF",
-      hero: "#0F172A",
+      hero: "#16302F",
       sectionAlternate: "#FFFFFF",
-      sectionDefault: "#F0F4F8",
+      sectionDefault: "#F5F8F8",
     },
     text: {
-      primary: "#2C3E50",
-      secondary: "#5D6D7E",
-      heroPrimary: "#2C3E50",
-      heroSecondary: "#5D6D7E",
-      disabled: "#94A3B8",
+      primary: "#16302F",
+      secondary: "#4A5E5C",
+      heroPrimary: "#16302F",
+      heroSecondary: "#4A5E5C",
+      disabled: "#5E716F",
     },
     success: {
-      main: "#10B981",
-      light: "#34D399",
-      dark: "#059669",
+      main: "#0E6B66",
+      light: "#3F8F89",
+      dark: "#0A5450",
     },
     error: {
-      main: "#EF4444",
+      main: "#B42318",
       light: "#F87171",
-      dark: "#DC2626",
+      dark: "#B42318",
     },
     warning: {
-      main: "#F59E0B",
+      main: "#A15C07",
       light: "#FBBF24",
-      dark: "#D97706",
+      dark: "#A15C07",
     },
     info: {
-      main: "#3B82F6",
+      main: "#0E6B66",
       light: "#60A5FA",
-      dark: "#2563EB",
+      dark: "#0E6B66",
     },
     grey: {
-      50: "#F9FAFB",
-      100: "#F3F4F6",
-      200: "#E5E7EB",
-      300: "#D1D5DB",
-      400: "#9CA3AF",
-      500: "#6B7280",
-      600: "#4B5563",
-      700: "#374151",
-      800: "#1F2937",
-      900: "#111827",
+      50: "#F5F8F8",
+      100: "#EDF2F2",
+      200: "#D5DFDE",
+      300: "#C3D0CE",
+      400: "#5E716F",
+      500: "#4A5E5C",
+      600: "#4A5E5C",
+      700: "#16302F",
+      800: "#16302F",
+      900: "#16302F",
     },
-    divider: "#E8EAED",
+    divider: "#D5DFDE",
   },
   typography: {
-    fontFamily:
-      "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    fontFamily: tokenFont,
     h1: {
       fontWeight: 600,
       fontSize: "2.5rem",
       lineHeight: 1.3,
-      color: "#2C3E50",
+      color: "#16302F",
       "@media (min-width:600px)": { fontSize: "3rem" },
       "@media (min-width:900px)": { fontSize: "3.5rem" },
       letterSpacing: "-0.02em",
@@ -82,7 +82,7 @@ const websiteTheme = createTheme({
       fontWeight: 600,
       fontSize: "2rem",
       marginBottom: "1rem",
-      color: "#2C3E50",
+      color: "#16302F",
       "@media (min-width:600px)": { fontSize: "2.5rem" },
       letterSpacing: "-0.01em",
     },
@@ -90,9 +90,9 @@ const websiteTheme = createTheme({
       fontWeight: 500,
       fontSize: "1.5rem",
       marginBottom: "0.75rem",
-      color: "#2C3E50",
+      color: "#16302F",
     },
-    h4: { fontWeight: 500, fontSize: "1.25rem", color: "#2C3E50" },
+    h4: { fontWeight: 500, fontSize: "1.25rem", color: "#16302F" },
 
     h5: {
       fontWeight: 600,
@@ -110,11 +110,11 @@ const websiteTheme = createTheme({
         fontSize: "1.125rem",
       },
     },
-    body1: { fontSize: "1.0625rem", lineHeight: 1.6, color: "#5D6D7E" },
+    body1: { fontSize: "1.0625rem", lineHeight: 1.6, color: "#4A5E5C" },
     body2: { fontSize: "0.9375rem", lineHeight: 1.5, color: "#7F8C8D" },
     subtitle1: {
       fontSize: "1.125rem",
-      color: "#5D6D7E",
+      color: "#4A5E5C",
       marginBottom: "3rem",
       maxWidth: "70ch",
       marginLeft: "auto",
@@ -135,7 +135,7 @@ const websiteTheme = createTheme({
     caption: {
       fontSize: "0.75rem",
       lineHeight: 1.5,
-      color: "#64748B",
+      color: "#4A5E5C",
     },
     overline: {
       fontSize: "0.75rem",
@@ -203,10 +203,10 @@ const websiteTheme = createTheme({
           },
         },
         containedPrimary: {
-          backgroundColor: "#10B981",
+          backgroundColor: "#0E6B66",
           color: "#FFFFFF",
           "&:hover": {
-            backgroundColor: "#059669",
+            backgroundColor: "#0A5450",
             transform: "translateY(-1px)",
           },
           "&:active": {
@@ -214,19 +214,19 @@ const websiteTheme = createTheme({
           },
         },
         outlinedPrimary: {
-          borderColor: "#10B981",
-          color: "#10B981",
+          borderColor: "#0E6B66",
+          color: "#0E6B66",
           borderWidth: "2px",
           "&:hover": {
-            backgroundColor: "rgba(16, 185, 129, 0.04)",
-            borderColor: "#059669",
+            backgroundColor: "rgba(14, 107, 102, 0.04)",
+            borderColor: "#0A5450",
             borderWidth: "2px",
           },
         },
         textPrimary: {
-          color: "#10B981",
+          color: "#0E6B66",
           "&:hover": {
-            backgroundColor: "rgba(16, 185, 129, 0.04)",
+            backgroundColor: "rgba(14, 107, 102, 0.04)",
           },
         },
         sizeLarge: {
@@ -243,13 +243,13 @@ const websiteTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: "8px",
-          border: "1px solid #E8EAED",
+          border: "1px solid #D5DFDE",
           boxShadow: "none",
           transition: "all 0.2s ease",
           "&:hover": {
             transform: "translateY(-2px)",
             boxShadow: "0 2px 8px rgba(44, 62, 80, 0.08)",
-            borderColor: "#D1D5DB",
+            borderColor: "#C3D0CE",
           },
         },
       },
@@ -276,9 +276,9 @@ const websiteTheme = createTheme({
           fontWeight: 500,
         },
         colorPrimary: {
-          backgroundColor: "#ECFDF5",
-          color: "#10B981",
-          border: "1px solid #D1FAE5",
+          backgroundColor: "#E6F2F0",
+          color: "#0E6B66",
+          border: "1px solid #CFE6E3",
         },
       },
     },
@@ -288,10 +288,10 @@ const websiteTheme = createTheme({
           "& .MuiOutlinedInput-root": {
             borderRadius: "8px",
             "&:hover .MuiOutlinedInput-notchedOutline": {
-              borderColor: "#10B981",
+              borderColor: "#0E6B66",
             },
             "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-              borderColor: "#10B981",
+              borderColor: "#0E6B66",
               borderWidth: "2px",
             },
           },
@@ -301,12 +301,12 @@ const websiteTheme = createTheme({
     MuiLink: {
       styleOverrides: {
         root: {
-          color: "#10B981",
+          color: "#0E6B66",
           textDecoration: "none",
           fontWeight: 500,
           transition: "color 0.2s ease",
           "&:hover": {
-            color: "#059669",
+            color: "#0A5450",
             textDecoration: "underline",
           },
         },

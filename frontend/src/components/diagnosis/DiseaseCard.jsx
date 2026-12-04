@@ -68,14 +68,14 @@ const DiseaseCard = ({
         position: "relative",
         cursor: onClick ? "pointer" : "default",
         borderRadius: "8px",
-        border: "1px solid #E8EAED",
+        border: "1px solid #D5DFDE",
         boxShadow: "none",
         transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
         backgroundColor: "#FFFFFF",
         "&:hover": onClick ? {
           transform: "translateY(-4px)",
           boxShadow: "0 4px 16px rgba(44, 62, 80, 0.12)",
-          borderColor: "#10B981",
+          borderColor: "#0E6B66",
         } : {},
       }}
       onClick={handleCardClick}
@@ -102,7 +102,7 @@ const DiseaseCard = ({
               component="h3"
               sx={{
                 fontWeight: 600,
-                color: "#1E293B",
+                color: "#16302F",
                 lineHeight: 1.3,
               }}
             >
@@ -112,7 +112,7 @@ const DiseaseCard = ({
               <Typography
                 variant="caption"
                 sx={{
-                  color: "#64748B",
+                  color: "#4A5E5C",
                   fontWeight: 500,
                   textTransform: "uppercase",
                   letterSpacing: "0.5px",
@@ -130,7 +130,7 @@ const DiseaseCard = ({
             variant="body2"
             sx={{
               mb: 2,
-              color: "#64748B",
+              color: "#4A5E5C",
               lineHeight: 1.6,
               display: "-webkit-box",
               WebkitLineClamp: 3,
@@ -148,7 +148,7 @@ const DiseaseCard = ({
             <Typography
               variant="caption"
               sx={{
-                color: "#64748B",
+                color: "#4A5E5C",
                 fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.5px",
@@ -193,13 +193,13 @@ const DiseaseCard = ({
                 startIcon={<InfoIcon />}
                 onClick={handleLinkClick}
                 sx={{
-                  color: "#10B981",
-                  borderColor: "#10B981",
+                  color: "#0E6B66",
+                  borderColor: "#0E6B66",
                   fontWeight: 600,
                   textTransform: "none",
                   "&:hover": {
-                    bgcolor: "#ECFDF5",
-                    borderColor: "#10B981",
+                    bgcolor: "#E6F2F0",
+                    borderColor: "#0E6B66",
                   },
                 }}
               >

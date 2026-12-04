@@ -11,7 +11,7 @@ export function DeepMedIcon() {
       <Typography
         variant="h5"
         component="span"
-        sx={{ fontWeight: "bold", color: "#1E293B" }} // Dark slate for "Deep"
+        sx={{ fontWeight: "bold", color: "#16302F" }} // Dark slate for "Deep"
       >
         Deep
       </Typography>
@@ -20,7 +20,7 @@ export function DeepMedIcon() {
         component="span"
         sx={{
           fontWeight: "bold",
-          color: "#10B981", // Green for "Med"
+          color: "#0E6B66", // Green for "Med"
         }}
       >
         Med

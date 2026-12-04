@@ -1,6 +1,6 @@
 // eslint-disable-next-line no-unused-vars
 import React, { Suspense, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { LazyComponents, PerformanceMonitor } from "./config/performance";
 
 // Critical components that should load immediately
@@ -19,6 +19,11 @@ const LoadingFallback = () => (
     <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
   </div>
 );
+
+function ToDiseaseModels() {
+  const { diseaseId } = useParams();
+  return <Navigate to={`/diagnosis/${diseaseId}/models`} replace />;
+}
 
 function Signout() {
   localStorage.clear();
@@ -52,21 +57,16 @@ function App() {
               }
             />{" "}
             <Route
-              path="/diagnosis/:diseaseId/modality"
+              path="/diagnosis/:diseaseId/models"
               element={
                 <ProtectedRoute>
-                  <LazyComponents.ModalitySelector />
+                  <LazyComponents.DiseaseModels />
                 </ProtectedRoute>
               }
-            />{" "}
-            <Route
-              path="/diagnosis/:diseaseId/models/:modality"
-              element={
-                <ProtectedRoute>
-                  <LazyComponents.ModelSelector />
-                </ProtectedRoute>
-              }
-            />{" "}
+            />
+            {/* Old links from the two-step selection */}
+            <Route path="/diagnosis/:diseaseId/modality" element={<ToDiseaseModels />} />
+            <Route path="/diagnosis/:diseaseId/models/:modality" element={<ToDiseaseModels />} />
             <Route
               path="/diagnosis/:diseaseId/predict"
               element={

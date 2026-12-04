@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import PropTypes from "prop-types";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import { ThemeProvider } from "@mui/material/styles";
+import clinicalTheme from "./theme/clinicalTheme.js";
 import "./index.css";
 import logger from "./utils/logger.js";
 
@@ -70,9 +72,11 @@ ErrorBoundary.propTypes = {
 // Main app component
 export function MainApp() {
   return (
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <ThemeProvider theme={clinicalTheme}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

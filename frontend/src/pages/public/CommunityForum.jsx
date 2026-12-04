@@ -88,7 +88,7 @@ function CommunityForum() {
       <Container maxWidth="lg">
         <Box sx={{ py: 4 }}>
           <Box sx={{ textAlign: "center", mb: 4 }}>
-            <ForumIcon sx={{ fontSize: "4rem", color: "#2563EB", mb: 2 }} />
+            <ForumIcon sx={{ fontSize: "4rem", color: "#0E6B66", mb: 2 }} />
             <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
               Community Forum
             </Typography>
@@ -115,7 +115,7 @@ function CommunityForum() {
                         mb: 1,
                         backgroundColor:
                           selectedCategory === category.id
-                            ? "#2563EB"
+                            ? "#0E6B66"
                             : "transparent",
                         color:
                           selectedCategory === category.id
@@ -124,8 +124,8 @@ function CommunityForum() {
                         "&:hover": {
                           backgroundColor:
                             selectedCategory === category.id
-                              ? "#1d4ed8"
-                              : "#f5f5f5",
+                              ? "#0A5450"
+                              : "#EDF2F2",
                         },
                       }}
                     >
@@ -149,8 +149,8 @@ function CommunityForum() {
                   fullWidth
                   sx={{
                     mt: 2,
-                    backgroundColor: "#2563EB",
-                    "&:hover": { backgroundColor: "#1d4ed8" },
+                    backgroundColor: "#0E6B66",
+                    "&:hover": { backgroundColor: "#0A5450" },
                   }}
                 >
                   New Post
@@ -164,7 +164,7 @@ function CommunityForum() {
                   <Box
                     sx={{ display: "flex", alignItems: "flex-start", gap: 2 }}
                   >
-                    <Avatar sx={{ backgroundColor: "#2563EB" }}>
+                    <Avatar sx={{ backgroundColor: "#0E6B66" }}>
                       {post.author.charAt(0)}
                     </Avatar>
                     <Box sx={{ flex: 1 }}>
@@ -207,14 +207,14 @@ function CommunityForum() {
                         <Button
                           size="small"
                           startIcon={<ReplyIcon />}
-                          sx={{ color: "#2563EB" }}
+                          sx={{ color: "#0E6B66" }}
                         >
                           {post.replies} Replies
                         </Button>
                         <Button
                           size="small"
                           startIcon={<ThumbUpIcon />}
-                          sx={{ color: "#2563EB" }}
+                          sx={{ color: "#0E6B66" }}
                         >
                           {post.likes} Likes
                         </Button>

@@ -117,7 +117,7 @@ const AuthCallback = () => {
       justifyContent="center"
       alignItems="center"
       minHeight="100vh"
-      bgcolor="#f9fafb"
+      bgcolor="#F5F8F8"
       px={2}
     >
       {loading ? (

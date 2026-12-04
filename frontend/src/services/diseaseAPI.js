@@ -48,7 +48,6 @@ export const diseaseAPI = {
    * @param {string} diseaseData.name - Disease name
    * @param {string} diseaseData.description - Disease description
    * @param {string} diseaseData.category - Disease category
-   * @param {Array<string>} diseaseData.available_modalities - Available modalities
    */
   createDisease: async (diseaseData) => {
     try {
@@ -61,31 +60,16 @@ export const diseaseAPI = {
   },
 
   /**
-   * Update an existing disease (admin only)
+   * Change a disease (admin only). Only the fields sent are changed; null clears one.
    * @param {number} diseaseId - Disease ID
-   * @param {Object} diseaseData - Disease update data
+   * @param {Object} changes - Any of name, description, category, blog_link, is_active
    */
-  updateDisease: async (diseaseId, diseaseData) => {
+  updateDisease: async (diseaseId, changes) => {
     try {
-      const response = await api.put(`/diseases/${diseaseId}`, diseaseData);
+      const response = await api.patch(`/diseases/${diseaseId}`, changes);
       return response.data;
     } catch (error) {
       logger.error(`Error updating disease ${diseaseId}:`, error);
-      throw error;
-    }
-  },
-
-  /**
-   * Toggle disease active status (admin only)
-   * @param {number} diseaseId - Disease ID
-   * @returns {Promise<Object>} Updated disease
-   */
-  toggleDiseaseActive: async (diseaseId) => {
-    try {
-      const response = await api.patch(`/diseases/${diseaseId}/toggle-active`);
-      return response.data;
-    } catch (error) {
-      logger.error(`Error toggling disease ${diseaseId} status:`, error);
       throw error;
     }
   },

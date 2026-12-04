@@ -9,6 +9,7 @@ import {
   IconButton,
 } from "@mui/material";
 import { styled, createTheme, ThemeProvider } from "@mui/material/styles";
+import { fontFamily } from "../../theme/tokens";
 import {
   Email,
   Phone,
@@ -28,12 +29,13 @@ import {
 const footerTheme = createTheme({
   palette: {
     primary: {
-      main: "#10B981", // Green
-      dark: "#059669",
-      light: "#34D399",
+      main: "#0E6B66", // Green
+      dark: "#0A5450",
+      light: "#3F8F89",
     },
   },
   typography: {
+    fontFamily,
     fontSize: 14,
   },
 });
@@ -41,7 +43,7 @@ const footerTheme = createTheme({
 const StyledFooter = styled(Paper)(({ theme }) => ({
   paddingTop: theme.spacing(8),
   paddingBottom: theme.spacing(4),
-  backgroundColor: "#2C3E50",
+  backgroundColor: "#16302F",
   borderRadius: 0,
   boxShadow: "none",
   marginTop: 0,
@@ -334,6 +336,23 @@ const Footer = () => {
               professional medical advice, diagnosis, or treatment.
             </Typography>
           </Box>
+
+          {/* Placeholder content notice */}
+          <Typography
+            variant="caption"
+            component="p"
+            sx={{
+              mt: 2,
+              color: "rgba(255, 255, 255, 0.6)",
+              textAlign: "center",
+              fontSize: "0.7rem",
+            }}
+          >
+            Note: some figures and details on this site are placeholders for
+            demonstration and have not been verified, including disease and
+            model counts, accuracy rates, compliance and support badges, and
+            contact information.
+          </Typography>
         </Container>
 
         {/* Back to Top Button */}

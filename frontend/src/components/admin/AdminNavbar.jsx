@@ -165,7 +165,7 @@ function AdminNavbar() {
           sx={{
             color: "#000000",
             "&:hover": {
-              backgroundColor: "rgba(37, 99, 235, 0.08)",
+              backgroundColor: "rgba(14, 107, 102, 0.08)",
             },
           }}
         >
@@ -191,16 +191,16 @@ function AdminNavbar() {
                   py: 1.2,
                   px: 3,
                   backgroundColor: isActive(item.path)
-                    ? "rgba(16, 185, 129, 0.12)"
+                    ? "rgba(14, 107, 102, 0.12)"
                     : "transparent",
                   "&:hover": {
-                    backgroundColor: "rgba(16, 185, 129, 0.08)",
+                    backgroundColor: "rgba(14, 107, 102, 0.08)",
                   },
                 }}
               >
                 <ListItemIcon
                   sx={{
-                    color: isActive(item.path) ? "#10B981" : "#000000",
+                    color: isActive(item.path) ? "#0E6B66" : "#000000",
                     minWidth: "40px",
                     "& .MuiSvgIcon-root": {
                       fontSize: "1.2rem",
@@ -214,7 +214,7 @@ function AdminNavbar() {
                   primaryTypographyProps={{
                     fontWeight: 700,
                     fontSize: "0.95rem",
-                    color: isActive(item.path) ? "#10B981" : "#000000",
+                    color: isActive(item.path) ? "#0E6B66" : "#000000",
                   }}
                 />
               </ListItemButton>
@@ -247,7 +247,7 @@ function AdminNavbar() {
             right: 16,
             color: "#000000",
             "&:hover": {
-              backgroundColor: "rgba(16, 185, 129, 0.08)",
+              backgroundColor: "rgba(14, 107, 102, 0.08)",
             },
           }}
         >
@@ -285,7 +285,7 @@ function AdminNavbar() {
         <Typography
           variant="body2"
           sx={{
-            color: "#666666",
+            color: "#4A5E5C",
             fontWeight: 500,
             fontSize: "0.85rem",
             textAlign: "center",
@@ -299,7 +299,7 @@ function AdminNavbar() {
             size="small"
             sx={{
               mt: 1,
-              backgroundColor: "#DC2626",
+              backgroundColor: "#B42318",
               color: "white",
               fontWeight: 600,
               fontSize: "0.7rem",
@@ -311,7 +311,7 @@ function AdminNavbar() {
             size="small"
             sx={{
               mt: 1,
-              backgroundColor: "#10B981",
+              backgroundColor: "#0E6B66",
               color: "white",
               fontWeight: 600,
               fontSize: "0.7rem",
@@ -339,13 +339,13 @@ function AdminNavbar() {
                   backgroundColor:
                     item.label === "Logout"
                       ? "rgba(239, 68, 68, 0.08)"
-                      : "rgba(16, 185, 129, 0.08)",
+                      : "rgba(14, 107, 102, 0.08)",
                 },
               }}
             >
               <ListItemIcon
                 sx={{
-                  color: item.label === "Logout" ? "#EF4444" : "#000000",
+                  color: item.label === "Logout" ? "#B42318" : "#000000",
                   minWidth: "44px",
                   "& .MuiSvgIcon-root": {
                     fontSize: "1.4rem",
@@ -359,7 +359,7 @@ function AdminNavbar() {
                 primaryTypographyProps={{
                   fontWeight: 700,
                   fontSize: "0.95rem",
-                  color: item.label === "Logout" ? "#EF4444" : "#000000",
+                  color: item.label === "Logout" ? "#B42318" : "#000000",
                 }}
               />
             </ListItemButton>
@@ -395,7 +395,7 @@ function AdminNavbar() {
                 color: "#000000",
                 borderRadius: "12px",
                 "&:hover": {
-                  backgroundColor: "rgba(16, 185, 129, 0.08)",
+                  backgroundColor: "rgba(14, 107, 102, 0.08)",
                   transform: "scale(1.05)",
                 },
                 transition: "all 0.2s ease",
@@ -417,7 +417,7 @@ function AdminNavbar() {
                 minWidth: "auto",
                 borderRadius: "16px",
                 "&:hover": {
-                  backgroundColor: "rgba(16, 185, 129, 0.08)",
+                  backgroundColor: "rgba(14, 107, 102, 0.08)",
                   transform: "scale(1.02)",
                 },
                 transition: "all 0.3s ease",
@@ -432,7 +432,7 @@ function AdminNavbar() {
                 ml: 1,
                 height: 20,
                 fontSize: "0.7rem",
-                backgroundColor: "#10B981",
+                backgroundColor: "#0E6B66",
                 color: "white",
                 fontWeight: 700,
               }}
@@ -467,10 +467,10 @@ function AdminNavbar() {
                         fontWeight: 700,
                         fontSize: "0.9rem",
                         backgroundColor: isActive(item.path)
-                          ? "rgba(16, 185, 129, 0.12)"
+                          ? "rgba(14, 107, 102, 0.12)"
                           : "transparent",
                         "&:hover": {
-                          backgroundColor: "rgba(16, 185, 129, 0.08)",
+                          backgroundColor: "rgba(14, 107, 102, 0.08)",
                           transform: "translateY(-2px)",
                           "& .nav-underline": {
                             width: "100%",
@@ -490,7 +490,7 @@ function AdminNavbar() {
                           transform: "translateX(-50%)",
                           width: isActive(item.path) ? "100%" : 0,
                           height: 2,
-                          backgroundColor: "#10B981",
+                          backgroundColor: "#0E6B66",
                           borderRadius: 1,
                           transition: "width 0.3s ease",
                         }}
@@ -511,7 +511,7 @@ function AdminNavbar() {
                   color: "#000000",
                   borderRadius: "12px",
                   "&:hover": {
-                    backgroundColor: "rgba(16, 185, 129, 0.08)",
+                    backgroundColor: "rgba(14, 107, 102, 0.08)",
                     transform: "scale(1.05)",
                   },
                   transition: "all 0.2s ease",
@@ -547,7 +547,7 @@ function AdminNavbar() {
                   <Typography
                     variant="caption"
                     sx={{
-                      color: "#666666",
+                      color: "#4A5E5C",
                       fontSize: "0.75rem",
                       maxWidth: "150px",
                       overflow: "hidden",
@@ -582,7 +582,7 @@ function AdminNavbar() {
                         color: "white",
                         fontWeight: 700,
                         fontSize: "1.2rem",
-                        boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
+                        boxShadow: "0 4px 12px rgba(14, 107, 102, 0.3)",
                       }}
                     >
                       {!user?.profile_picture &&
@@ -605,7 +605,7 @@ function AdminNavbar() {
             width: "100%",
             top: 0,
             zIndex: 1200,
-            background: "rgba(16, 185, 129, 0.1)",
+            background: "rgba(14, 107, 102, 0.1)",
             "& .MuiLinearProgress-bar": {
               background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
             },

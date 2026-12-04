@@ -160,10 +160,10 @@ function NotificationBell() {
         onClick={handleClick}
         aria-label="notifications"
         sx={{
-          color: "#2C3E50",
+          color: "#16302F",
           borderRadius: "8px",
           "&:hover": {
-            backgroundColor: "#ECFDF5",
+            backgroundColor: "#E6F2F0",
             transform: "scale(1.05)",
           },
           transition: "all 0.2s ease",
@@ -174,7 +174,7 @@ function NotificationBell() {
           color="error"
           sx={{
             "& .MuiBadge-badge": {
-              backgroundColor: "#EF4444",
+              backgroundColor: "#B42318",
               color: "white",
               fontWeight: 600,
               fontSize: "0.75rem",
@@ -211,11 +211,11 @@ function NotificationBell() {
             display: "flex", 
             justifyContent: "space-between", 
             alignItems: "center",
-            borderBottom: "1px solid #E5E7EB",
-            backgroundColor: "#F9FAFB",
+            borderBottom: "1px solid #D5DFDE",
+            backgroundColor: "#F5F8F8",
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1.1rem", color: "#111827" }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1.1rem", color: "#16302F" }}>
             Notifications
           </Typography>
           {unreadCount > 0 && (
@@ -227,9 +227,9 @@ function NotificationBell() {
                 textTransform: "none",
                 fontSize: "0.85rem",
                 fontWeight: 600,
-                color: "#10B981",
+                color: "#0E6B66",
                 "&:hover": {
-                  backgroundColor: "#ECFDF5",
+                  backgroundColor: "#E6F2F0",
                 },
               }}
             >
@@ -249,18 +249,18 @@ function NotificationBell() {
               gap: 2 
             }}
           >
-            <CircularProgress size={32} sx={{ color: "#10B981" }} />
-            <Typography variant="body2" sx={{ color: "#6B7280", fontWeight: 500 }}>
+            <CircularProgress size={32} sx={{ color: "#0E6B66" }} />
+            <Typography variant="body2" sx={{ color: "#4A5E5C", fontWeight: 500 }}>
               Loading notifications...
             </Typography>
           </Box>
         ) : !Array.isArray(notifications) || notifications.length === 0 ? (
           <Box sx={{ p: 6, textAlign: "center" }}>
-            <NotificationsIcon sx={{ fontSize: 48, color: "#D1D5DB", mb: 2 }} />
-            <Typography variant="body1" sx={{ color: "#6B7280", fontWeight: 600, mb: 0.5 }}>
+            <NotificationsIcon sx={{ fontSize: 48, color: "#C3D0CE", mb: 2 }} />
+            <Typography variant="body1" sx={{ color: "#4A5E5C", fontWeight: 600, mb: 0.5 }}>
               No notifications yet
             </Typography>
-            <Typography variant="body2" sx={{ color: "#9CA3AF", fontSize: "0.875rem" }}>
+            <Typography variant="body2" sx={{ color: "#5E716F", fontSize: "0.875rem" }}>
               We&apos;ll notify you when something important happens
             </Typography>
           </Box>
@@ -275,13 +275,13 @@ function NotificationBell() {
                     px: 3,
                     backgroundColor: notification.is_read
                       ? "transparent"
-                      : "#F0F9FF",
+                      : "#E6F2F0",
                     borderLeft: notification.is_read
                       ? "none"
-                      : "3px solid #10B981",
+                      : "3px solid #0E6B66",
                     "&:hover": {
                       backgroundColor: notification.is_read
-                        ? "#F9FAFB"
+                        ? "#F5F8F8"
                         : "#E0F2FE",
                     },
                     transition: "all 0.2s ease",
@@ -299,10 +299,10 @@ function NotificationBell() {
                         justifyContent: "center",
                         backgroundColor:
                           notification.type === "diagnosis_completed"
-                            ? "#ECFDF5"
+                            ? "#E6F2F0"
                             : notification.type === "diagnosis_failed"
-                            ? "#FEF2F2"
-                            : "#EFF6FF",
+                            ? "#FBEAE8"
+                            : "#E6F2F0",
                       }}
                     >
                       {getNotificationIcon(notification.type)}
@@ -320,7 +320,7 @@ function NotificationBell() {
                             fontWeight: notification.is_read ? 500 : 700,
                             flex: 1,
                             fontSize: "0.95rem",
-                            color: "#111827",
+                            color: "#16302F",
                             lineHeight: 1.4,
                           }}
                         >
@@ -332,7 +332,7 @@ function NotificationBell() {
                               width: 8,
                               height: 8,
                               borderRadius: "50%",
-                              backgroundColor: "#10B981",
+                              backgroundColor: "#0E6B66",
                               flexShrink: 0,
                               mt: 0.5,
                             }}
@@ -345,7 +345,7 @@ function NotificationBell() {
                         <Typography
                           variant="body2"
                           sx={{
-                            color: "#6B7280",
+                            color: "#4A5E5C",
                             fontSize: "0.875rem",
                             lineHeight: 1.5,
                             mb: 0.5,
@@ -356,7 +356,7 @@ function NotificationBell() {
                         <Typography
                           variant="caption"
                           sx={{
-                            color: "#9CA3AF",
+                            color: "#5E716F",
                             fontSize: "0.75rem",
                             fontWeight: 500,
                           }}
@@ -374,10 +374,10 @@ function NotificationBell() {
                     sx={{
                       ml: 1,
                       alignSelf: "flex-start",
-                      color: "#9CA3AF",
+                      color: "#5E716F",
                       "&:hover": {
-                        color: "#EF4444",
-                        backgroundColor: "#FEF2F2",
+                        color: "#B42318",
+                        backgroundColor: "#FBEAE8",
                       },
                     }}
                   >

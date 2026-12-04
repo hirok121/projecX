@@ -17,14 +17,5 @@ export const DIAGNOSIS_CATEGORIES = [
   "Metabolic",
 ];
 
-// Disease categories for admin management (simplified)
-export const ADMIN_CATEGORIES = [
-  "Liver",
-  "Heart",
-  "Lung",
-  "Brain",
-  "Other",
-];
-
-// Legacy export for backward compatibility
-export const CATEGORY_OPTIONS = ADMIN_CATEGORIES;
+// Categories an admin can choose: the same ones patients filter by, plus "Other".
+export const CATEGORY_OPTIONS = [...DIAGNOSIS_CATEGORIES.filter((c) => c !== "All"), "Other"];

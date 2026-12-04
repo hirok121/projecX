@@ -111,7 +111,7 @@ function Contact() {
         <Box sx={{ py: 4 }}>
           <Box sx={{ textAlign: "center", mb: 4 }}>
             <ContactSupportIcon
-              sx={{ fontSize: "4rem", color: "#10B981", mb: 2 }}
+              sx={{ fontSize: "4rem", color: "#0E6B66", mb: 2 }}
             />
             <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
               Contact Us
@@ -195,10 +195,10 @@ function Contact() {
                         py: 1.5,
                         fontSize: "1rem",
                         borderRadius: "12px",
-                        background: "linear-gradient(135deg, #10B981, #059669)",
+                        background: "linear-gradient(135deg, #0E6B66, #0A5450)",
                         alignSelf: "flex-end",
                         "&:hover": {
-                          background: "linear-gradient(135deg, #059669, #047857)",
+                          background: "linear-gradient(135deg, #0A5450, #0A5450)",
                         },
                       }}
                     >
@@ -217,7 +217,7 @@ function Contact() {
                 <List sx={{ p: 0 }}>
                   {contactInfo.map((info, index) => (
                     <ListItem key={index} sx={{ px: 0, mb: 2 }}>
-                      <ListItemIcon sx={{ color: "#10B981", minWidth: "40px" }}>
+                      <ListItemIcon sx={{ color: "#0E6B66", minWidth: "40px" }}>
                         {info.icon}
                       </ListItemIcon>
                       <ListItemText
@@ -254,13 +254,13 @@ function Contact() {
             sx={{
               p: 3,
               borderRadius: "16px",
-              backgroundColor: "#ECFDF5",
-              border: "1px solid #D1FAE5",
+              backgroundColor: "#E6F2F0",
+              border: "1px solid #CFE6E3",
             }}
           >
             <Typography
               variant="h6"
-              sx={{ fontWeight: 700, mb: 2, color: "#10B981" }}
+              sx={{ fontWeight: 700, mb: 2, color: "#0E6B66" }}
             >
               Emergency?
             </Typography>

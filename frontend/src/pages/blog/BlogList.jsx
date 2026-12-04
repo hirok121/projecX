@@ -79,7 +79,7 @@ function BlogList() {
   return (
     <>
       <NavBar />
-      <Box sx={{ bgcolor: "#F9FAFB", minHeight: "100vh", py: 4 }}>
+      <Box sx={{ bgcolor: "#F5F8F8", minHeight: "100vh", py: 4 }}>
         <Container maxWidth="xl">
           {/* Hero Header */}
           <Box
@@ -103,7 +103,7 @@ function BlogList() {
             <Typography
               variant="body1"
               sx={{
-                color: "#666666",
+                color: "#4A5E5C",
                 maxWidth: 600,
                 mx: "auto",
               }}
@@ -127,17 +127,17 @@ function BlogList() {
                 borderRadius: 2,
                 "& .MuiOutlinedInput-root": {
                   "&:hover fieldset": {
-                    borderColor: "#10B981",
+                    borderColor: "#0E6B66",
                   },
                   "&.Mui-focused fieldset": {
-                    borderColor: "#10B981",
+                    borderColor: "#0E6B66",
                   },
                 },
               }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Search sx={{ color: "#10B981" }} />
+                    <Search sx={{ color: "#0E6B66" }} />
                   </InputAdornment>
                 ),
                 endAdornment: (
@@ -146,8 +146,8 @@ function BlogList() {
                     variant="contained"
                     sx={{
                       ml: 1,
-                      bgcolor: "#10B981",
-                      "&:hover": { bgcolor: "#059669" },
+                      bgcolor: "#0E6B66",
+                      "&:hover": { bgcolor: "#0A5450" },
                     }}
                   >
                     Search
@@ -174,12 +174,12 @@ function BlogList() {
                       onClick={() => handleTagClick(tag)}
                       sx={{
                         mb: 1,
-                        bgcolor: selectedTag === tag ? "#10B981" : "white",
-                        color: selectedTag === tag ? "white" : "#10B981",
-                        border: "1px solid #10B981",
+                        bgcolor: selectedTag === tag ? "#0E6B66" : "white",
+                        color: selectedTag === tag ? "white" : "#0E6B66",
+                        border: "1px solid #0E6B66",
                         fontWeight: 600,
                         "&:hover": {
-                          bgcolor: selectedTag === tag ? "#059669" : "#ECFDF5",
+                          bgcolor: selectedTag === tag ? "#0A5450" : "#E6F2F0",
                         },
                       }}
                     />
@@ -196,7 +196,7 @@ function BlogList() {
               sx={{
                 mb: 3,
                 borderRadius: 2,
-                border: "1px solid #FEE2E2",
+                border: "1px solid #FBEAE8",
               }}
             >
               {error}
@@ -206,7 +206,7 @@ function BlogList() {
           {/* Loading State */}
           {loading ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-              <CircularProgress sx={{ color: "#10B981" }} />
+              <CircularProgress sx={{ color: "#0E6B66" }} />
             </Box>
           ) : (
             <>
@@ -220,8 +220,8 @@ function BlogList() {
                     borderRadius: 3,
                   }}
                 >
-                  <Article sx={{ fontSize: 80, color: "#D1FAE5", mb: 2 }} />
-                  <Typography variant="h6" sx={{ color: "#666666", mb: 1 }}>
+                  <Article sx={{ fontSize: 80, color: "#CFE6E3", mb: 2 }} />
+                  <Typography variant="h6" sx={{ color: "#4A5E5C", mb: 1 }}>
                     No blogs found
                   </Typography>
                   <Typography variant="body2" sx={{ color: "#999999" }}>
@@ -260,10 +260,10 @@ function BlogList() {
                         sx={{
                           "& .MuiPaginationItem-root": {
                             "&.Mui-selected": {
-                              bgcolor: "#10B981",
+                              bgcolor: "#0E6B66",
                               color: "white",
                               "&:hover": {
-                                bgcolor: "#059669",
+                                bgcolor: "#0A5450",
                               },
                             },
                           },

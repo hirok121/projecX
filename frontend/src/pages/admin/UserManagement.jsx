@@ -164,19 +164,19 @@ function UserManagement() {
       <Box
         sx={{
           minHeight: "100vh",
-          backgroundColor: "#F8F9FA",
+          backgroundColor: "#F5F8F8",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <CircularProgress sx={{ color: "#10B981" }} />
+        <CircularProgress sx={{ color: "#0E6B66" }} />
       </Box>
     );
   }
 
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#F8F9FA" }}>
+    <Box sx={{ minHeight: "100vh", backgroundColor: "#F5F8F8" }}>
       <AdminNavbar />
 
       <Container maxWidth="xl" sx={{ py: 6 }}>
@@ -184,7 +184,7 @@ function UserManagement() {
         <Box sx={{ mb: 5 }}>
           <Typography
             variant="h3"
-            sx={{ fontWeight: 600, color: "#2C3E50", mb: 1 }}
+            sx={{ fontWeight: 600, color: "#16302F", mb: 1 }}
           >
             User Management
           </Typography>
@@ -213,9 +213,9 @@ function UserManagement() {
               onClick={fetchUsers}
               disabled={loading}
               sx={{
-                backgroundColor: "#10B981",
+                backgroundColor: "#0E6B66",
                 "&:hover": {
-                  backgroundColor: "#059669",
+                  backgroundColor: "#0A5450",
                 },
               }}
             >
@@ -239,7 +239,7 @@ function UserManagement() {
         <Card
           sx={{
             borderRadius: 2,
-            border: "1px solid #E8EAED",
+            border: "1px solid #D5DFDE",
             boxShadow: "none",
           }}
         >
@@ -247,7 +247,7 @@ function UserManagement() {
             <TableContainer>
               <Table>
                 <TableHead>
-                  <TableRow sx={{ backgroundColor: "#F8F9FA" }}>
+                  <TableRow sx={{ backgroundColor: "#F5F8F8" }}>
                     <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
                     <TableCell sx={{ fontWeight: 600 }}>Full Name</TableCell>
                     <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
@@ -275,9 +275,9 @@ function UserManagement() {
                             size="small"
                             sx={{
                               backgroundColor: user.is_active
-                                ? "#ECFDF5"
-                                : "#F3F4F6",
-                              color: user.is_active ? "#10B981" : "#6B7280",
+                                ? "#E6F2F0"
+                                : "#EDF2F2",
+                              color: user.is_active ? "#0E6B66" : "#4A5E5C",
                               fontWeight: 500,
                             }}
                           />
@@ -289,7 +289,7 @@ function UserManagement() {
                                 label="Superuser"
                                 size="small"
                                 sx={{
-                                  backgroundColor: "#FEF3C7",
+                                  backgroundColor: "#FBF1E3",
                                   color: "#92400E",
                                   fontWeight: 500,
                                 }}
@@ -300,8 +300,8 @@ function UserManagement() {
                                 label="Staff"
                                 size="small"
                                 sx={{
-                                  backgroundColor: "#DBEAFE",
-                                  color: "#1E40AF",
+                                  backgroundColor: "#CFE6E3",
+                                  color: "#0A5450",
                                   fontWeight: 500,
                                 }}
                               />
@@ -311,8 +311,8 @@ function UserManagement() {
                                 label="User"
                                 size="small"
                                 sx={{
-                                  backgroundColor: "#F3F4F6",
-                                  color: "#6B7280",
+                                  backgroundColor: "#EDF2F2",
+                                  color: "#4A5E5C",
                                   fontWeight: 500,
                                 }}
                               />
@@ -332,9 +332,9 @@ function UserManagement() {
                                   handlePromoteDemote(user, "activate")
                                 }
                                 sx={{
-                                  color: "#10B981",
+                                  color: "#0E6B66",
                                   "&:hover": {
-                                    backgroundColor: "#ECFDF5",
+                                    backgroundColor: "#E6F2F0",
                                   },
                                 }}
                               >
@@ -349,9 +349,9 @@ function UserManagement() {
                                     handlePromoteDemote(user, "deactivate")
                                   }
                                   sx={{
-                                    color: "#EF4444",
+                                    color: "#B42318",
                                     "&:hover": {
-                                      backgroundColor: "#FEE2E2",
+                                      backgroundColor: "#FBEAE8",
                                     },
                                   }}
                                 >
@@ -374,9 +374,9 @@ function UserManagement() {
                                     )
                                   }
                                   sx={{
-                                    color: "#10B981",
+                                    color: "#0E6B66",
                                     "&:hover": {
-                                      backgroundColor: "#ECFDF5",
+                                      backgroundColor: "#E6F2F0",
                                     },
                                   }}
                                 >
@@ -391,9 +391,9 @@ function UserManagement() {
                                   handlePromoteDemote(user, "demote_from_staff")
                                 }
                                 sx={{
-                                  color: "#EF4444",
+                                  color: "#B42318",
                                   "&:hover": {
-                                    backgroundColor: "#FEE2E2",
+                                    backgroundColor: "#FBEAE8",
                                   },
                                 }}
                               >
@@ -430,16 +430,16 @@ function UserManagement() {
               color="primary"
               sx={{
                 "& .MuiPaginationItem-root": {
-                  color: "#5D6D7E",
+                  color: "#4A5E5C",
                   "&.Mui-selected": {
-                    backgroundColor: "#10B981",
+                    backgroundColor: "#0E6B66",
                     color: "white",
                     "&:hover": {
-                      backgroundColor: "#059669",
+                      backgroundColor: "#0A5450",
                     },
                   },
                   "&:hover": {
-                    backgroundColor: "#ECFDF5",
+                    backgroundColor: "#E6F2F0",
                   },
                 },
               }}
@@ -478,7 +478,7 @@ function UserManagement() {
                 action: null,
               })
             }
-            sx={{ color: "#6B7280" }}
+            sx={{ color: "#4A5E5C" }}
           >
             Cancel
           </Button>
@@ -486,9 +486,9 @@ function UserManagement() {
             onClick={confirmDialog.action}
             variant="contained"
             sx={{
-              backgroundColor: "#10B981",
+              backgroundColor: "#0E6B66",
               "&:hover": {
-                backgroundColor: "#059669",
+                backgroundColor: "#0A5450",
               },
             }}
           >

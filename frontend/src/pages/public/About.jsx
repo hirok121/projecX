@@ -29,7 +29,7 @@ function About() {
             height: 80,
             mx: "auto",
             mb: 2,
-            backgroundColor: "#2563EB",
+            backgroundColor: "#0E6B66",
             fontSize: "1.5rem",
             fontWeight: 700,
           }}
@@ -83,19 +83,19 @@ function About() {
 
   const values = [
     {
-      icon: <SecurityIcon sx={{ fontSize: "3rem", color: "#2563EB" }} />,
+      icon: <SecurityIcon sx={{ fontSize: "3rem", color: "#0E6B66" }} />,
       title: "Privacy & Security",
       description:
         "Your health data is protected with enterprise-grade security and privacy measures.",
     },
     {
-      icon: <TrendingUpIcon sx={{ fontSize: "3rem", color: "#2563EB" }} />,
+      icon: <TrendingUpIcon sx={{ fontSize: "3rem", color: "#0E6B66" }} />,
       title: "Continuous Innovation",
       description:
         "We continuously improve our AI models with the latest research and medical advances.",
     },
     {
-      icon: <GroupIcon sx={{ fontSize: "3rem", color: "#2563EB" }} />,
+      icon: <GroupIcon sx={{ fontSize: "3rem", color: "#0E6B66" }} />,
       title: "Community-Focused",
       description:
         "Building a supportive community for patients, caregivers, and healthcare professionals.",
@@ -107,7 +107,7 @@ function About() {
       <Container maxWidth="lg" sx={{ py: { xs: 2, md: 6 } }}>
         <Box sx={{ py: { xs: 2, md: 4 } }}>
           <Box sx={{ textAlign: "center", mb: 6 }}>
-            <InfoIcon sx={{ fontSize: "4rem", color: "#2563EB", mb: 2 }} />
+            <InfoIcon sx={{ fontSize: "4rem", color: "#0E6B66", mb: 2 }} />
             <Typography
               variant="h3"
               sx={{ fontWeight: 700, mb: 2, letterSpacing: 1 }}
@@ -154,7 +154,7 @@ function About() {
                 fontWeight: 700,
                 mb: 3,
                 letterSpacing: 0.5,
-                color: "#2563EB",
+                color: "#0E6B66",
               }}
             >
               Our Mission
@@ -206,7 +206,7 @@ function About() {
                   textAlign: "center",
                   borderRadius: "16px",
                   p: 2,
-                  backgroundColor: "#f8fafc",
+                  backgroundColor: "#F5F8F8",
                   boxShadow: 2,
                   transition: "box-shadow 0.2s, transform 0.2s",
                   "&:hover": {
@@ -225,7 +225,7 @@ function About() {
                     alignItems: "center",
                   }}
                 >
-                  <SecurityIcon sx={{ fontSize: "3rem", color: "#2563EB" }} />
+                  <SecurityIcon sx={{ fontSize: "3rem", color: "#0E6B66" }} />
                   <Typography variant="h6" sx={{ fontWeight: 700, my: 2 }}>
                     Privacy & Security
                   </Typography>
@@ -247,7 +247,7 @@ function About() {
                   textAlign: "center",
                   borderRadius: "16px",
                   p: 2,
-                  backgroundColor: "#f8fafc",
+                  backgroundColor: "#F5F8F8",
                   boxShadow: 2,
                   transition: "box-shadow 0.2s, transform 0.2s",
                   "&:hover": {
@@ -266,7 +266,7 @@ function About() {
                     alignItems: "center",
                   }}
                 >
-                  <TrendingUpIcon sx={{ fontSize: "3rem", color: "#2563EB" }} />
+                  <TrendingUpIcon sx={{ fontSize: "3rem", color: "#0E6B66" }} />
                   <Typography variant="h6" sx={{ fontWeight: 700, my: 2 }}>
                     Continuous Innovation
                   </Typography>
@@ -288,7 +288,7 @@ function About() {
                   textAlign: "center",
                   borderRadius: "16px",
                   p: 2,
-                  backgroundColor: "#f8fafc",
+                  backgroundColor: "#F5F8F8",
                   boxShadow: 2,
                   transition: "box-shadow 0.2s, transform 0.2s",
                   "&:hover": {
@@ -307,7 +307,7 @@ function About() {
                     alignItems: "center",
                   }}
                 >
-                  <GroupIcon sx={{ fontSize: "3rem", color: "#2563EB" }} />
+                  <GroupIcon sx={{ fontSize: "3rem", color: "#0E6B66" }} />
                   <Typography variant="h6" sx={{ fontWeight: 700, my: 2 }}>
                     Community-Focused
                   </Typography>
@@ -339,7 +339,7 @@ function About() {
                   <Box
                     sx={{
                       textAlign: "center",
-                      backgroundColor: "#f8fafc",
+                      backgroundColor: "#F5F8F8",
                       borderRadius: "16px",
                       p: 3,
                       boxShadow: 2,
@@ -404,7 +404,7 @@ function About() {
                 <Grid item xs={12} md={3}>
                   <Typography
                     variant="h3"
-                    sx={{ fontWeight: 700, color: "#2563EB" }}
+                    sx={{ fontWeight: 700, color: "#0E6B66" }}
                   >
                     10K+
                   </Typography>
@@ -415,7 +415,7 @@ function About() {
                 <Grid item xs={12} md={3}>
                   <Typography
                     variant="h3"
-                    sx={{ fontWeight: 700, color: "#2563EB" }}
+                    sx={{ fontWeight: 700, color: "#0E6B66" }}
                   >
                     95%
                   </Typography>
@@ -426,7 +426,7 @@ function About() {
                 <Grid item xs={12} md={3}>
                   <Typography
                     variant="h3"
-                    sx={{ fontWeight: 700, color: "#2563EB" }}
+                    sx={{ fontWeight: 700, color: "#0E6B66" }}
                   >
                     24/7
                   </Typography>
@@ -437,7 +437,7 @@ function About() {
                 <Grid item xs={12} md={3}>
                   <Typography
                     variant="h3"
-                    sx={{ fontWeight: 700, color: "#2563EB" }}
+                    sx={{ fontWeight: 700, color: "#0E6B66" }}
                   >
                     50+
                   </Typography>

@@ -88,7 +88,7 @@ function BlogView({ blogData, isPreview = false }) {
               minHeight: "60vh",
             }}
           >
-            <CircularProgress sx={{ color: "#10B981" }} />
+            <CircularProgress sx={{ color: "#0E6B66" }} />
           </Box>
         </Container>
       </>
@@ -104,7 +104,7 @@ function BlogView({ blogData, isPreview = false }) {
             severity="error"
             sx={{
               borderRadius: 2,
-              border: "1px solid #FEE2E2",
+              border: "1px solid #FBEAE8",
             }}
           >
             {error}
@@ -114,8 +114,8 @@ function BlogView({ blogData, isPreview = false }) {
             onClick={() => navigate("/blogs")}
             sx={{
               mt: 2,
-              color: "#10B981",
-              "&:hover": { bgcolor: "#ECFDF5" },
+              color: "#0E6B66",
+              "&:hover": { bgcolor: "#E6F2F0" },
             }}
           >
             Back to Blogs
@@ -145,12 +145,12 @@ function BlogView({ blogData, isPreview = false }) {
             startIcon={<ArrowBack />}
             onClick={() => navigate("/blogs")}
             sx={{
-              color: "#10B981",
+              color: "#0E6B66",
               fontWeight: 600,
               borderRadius: 2,
               px: 2,
               "&:hover": {
-                bgcolor: "#ECFDF5",
+                bgcolor: "#E6F2F0",
               },
             }}
           >
@@ -209,7 +209,7 @@ function BlogView({ blogData, isPreview = false }) {
                   sx={{
                     width: 40,
                     height: 40,
-                    bgcolor: "#10B981",
+                    bgcolor: "#0E6B66",
                     fontSize: "0.9rem",
                     fontWeight: 700,
                   }}
@@ -223,7 +223,7 @@ function BlogView({ blogData, isPreview = false }) {
                   >
                     {blog.author_name}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: "#666666" }}>
+                  <Typography variant="caption" sx={{ color: "#4A5E5C" }}>
                     Author
                   </Typography>
                 </Box>
@@ -234,7 +234,7 @@ function BlogView({ blogData, isPreview = false }) {
                 display: "flex",
                 alignItems: "center",
                 gap: 1,
-                color: "#666666",
+                color: "#4A5E5C",
               }}
             >
               <CalendarToday sx={{ fontSize: "1.2rem" }} />
@@ -252,7 +252,7 @@ function BlogView({ blogData, isPreview = false }) {
                   display: "flex",
                   alignItems: "center",
                   gap: 1,
-                  color: "#666666",
+                  color: "#4A5E5C",
                 }}
               >
                 <AccessTime sx={{ fontSize: "1.2rem" }} />
@@ -279,12 +279,12 @@ function BlogView({ blogData, isPreview = false }) {
                   icon={<LocalOffer sx={{ fontSize: "1rem" }} />}
                   size="small"
                   sx={{
-                    bgcolor: "#ECFDF5",
-                    color: "#10B981",
+                    bgcolor: "#E6F2F0",
+                    color: "#0E6B66",
                     fontWeight: 600,
-                    border: "1px solid #D1FAE5",
+                    border: "1px solid #CFE6E3",
                     "&:hover": {
-                      bgcolor: "#D1FAE5",
+                      bgcolor: "#CFE6E3",
                     },
                   }}
                 />
@@ -300,8 +300,8 @@ function BlogView({ blogData, isPreview = false }) {
               sx={{
                 p: 3,
                 mb: 4,
-                bgcolor: "#ECFDF5",
-                borderLeft: "4px solid #10B981",
+                bgcolor: "#E6F2F0",
+                borderLeft: "4px solid #0E6B66",
                 borderRadius: 2,
               }}
             >
@@ -334,55 +334,55 @@ function BlogView({ blogData, isPreview = false }) {
                 mb: 1.5,
                 mt: 3,
                 fontWeight: 700,
-                color: "#10B981",
+                color: "#0E6B66",
               },
               "& h3": {
                 fontSize: "1.25rem",
                 mb: 1,
                 mt: 2.5,
                 fontWeight: 600,
-                color: "#059669",
+                color: "#0A5450",
               },
               "& p": {
                 mb: 2,
                 lineHeight: 1.8,
-                color: "#374151",
+                color: "#16302F",
                 fontSize: "1.05rem",
               },
-              "& ul, & ol": { mb: 2, pl: 4, color: "#374151" },
+              "& ul, & ol": { mb: 2, pl: 4, color: "#16302F" },
               "& li": { mb: 1, lineHeight: 1.7 },
               "& code": {
-                bgcolor: "#F3F4F6",
-                color: "#10B981",
+                bgcolor: "#EDF2F2",
+                color: "#0E6B66",
                 px: 1,
                 py: 0.5,
                 borderRadius: 1,
                 fontFamily: "monospace",
                 fontSize: "0.9em",
-                border: "1px solid #E5E7EB",
+                border: "1px solid #D5DFDE",
               },
               "& pre": {
-                bgcolor: "#1F2937",
-                color: "#F9FAFB",
+                bgcolor: "#16302F",
+                color: "#F5F8F8",
                 p: 2.5,
                 borderRadius: 2,
                 overflow: "auto",
                 mb: 3,
-                border: "1px solid #374151",
+                border: "1px solid #16302F",
               },
               "& pre code": {
                 bgcolor: "transparent",
-                color: "#10B981",
+                color: "#0E6B66",
                 p: 0,
                 border: "none",
               },
               "& blockquote": {
-                borderLeft: "4px solid #10B981",
-                bgcolor: "#F9FAFB",
+                borderLeft: "4px solid #0E6B66",
+                bgcolor: "#F5F8F8",
                 pl: 3,
                 py: 1.5,
                 my: 3,
-                color: "#374151",
+                color: "#16302F",
                 fontStyle: "italic",
                 borderRadius: 1,
               },
@@ -394,12 +394,12 @@ function BlogView({ blogData, isPreview = false }) {
                 boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
               },
               "& a": {
-                color: "#10B981",
+                color: "#0E6B66",
                 textDecoration: "none",
                 fontWeight: 600,
                 "&:hover": {
                   textDecoration: "underline",
-                  color: "#059669",
+                  color: "#0A5450",
                 },
               },
               "& table": {
@@ -409,17 +409,17 @@ function BlogView({ blogData, isPreview = false }) {
                 boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
               },
               "& th, & td": {
-                border: "1px solid #E5E7EB",
+                border: "1px solid #D5DFDE",
                 p: 1.5,
                 textAlign: "left",
               },
               "& th": {
-                bgcolor: "#ECFDF5",
-                color: "#10B981",
+                bgcolor: "#E6F2F0",
+                color: "#0E6B66",
                 fontWeight: 700,
               },
               "& td": {
-                color: "#374151",
+                color: "#16302F",
               },
             }}
           >
@@ -444,7 +444,7 @@ function BlogView({ blogData, isPreview = false }) {
             Delete Blog Post?
           </DialogTitle>
           <DialogContent>
-            <Typography sx={{ color: "#666666" }}>
+            <Typography sx={{ color: "#4A5E5C" }}>
               Are you sure you want to delete "{blog.title}"? This action cannot
               be undone.
             </Typography>
@@ -454,8 +454,8 @@ function BlogView({ blogData, isPreview = false }) {
               onClick={() => setDeleteDialogOpen(false)}
               disabled={deleting}
               sx={{
-                color: "#666666",
-                "&:hover": { bgcolor: "#F3F4F6" },
+                color: "#4A5E5C",
+                "&:hover": { bgcolor: "#EDF2F2" },
               }}
             >
               Cancel
@@ -465,11 +465,11 @@ function BlogView({ blogData, isPreview = false }) {
               variant="contained"
               disabled={deleting}
               sx={{
-                bgcolor: "#EF4444",
+                bgcolor: "#B42318",
                 color: "white",
                 fontWeight: 600,
                 "&:hover": {
-                  bgcolor: "#DC2626",
+                  bgcolor: "#B42318",
                 },
               }}
             >

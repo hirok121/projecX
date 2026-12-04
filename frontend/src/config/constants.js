@@ -27,7 +27,7 @@ export const APP_CONFIG = {
   DESCRIPTION: import.meta.env.VITE_APP_DESCRIPTION || 'Advanced AI-powered hepatitis diagnosis and liver health monitoring platform',
   KEYWORDS: import.meta.env.VITE_APP_KEYWORDS || 'hepatitis,liver health,AI diagnosis,medical,healthcare',
   AUTHOR: import.meta.env.VITE_APP_AUTHOR || 'HepatoCAI Team',
-  THEME_COLOR: import.meta.env.VITE_APP_THEME_COLOR || '#2563EB',
+  THEME_COLOR: import.meta.env.VITE_APP_THEME_COLOR || '#0E6B66',
   BACKGROUND_COLOR: import.meta.env.VITE_APP_BACKGROUND_COLOR || '#ffffff',
 };
 

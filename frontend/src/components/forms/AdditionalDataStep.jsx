@@ -73,8 +73,8 @@ function AdditionalDataStep({ formData, handleChange, handleSymptomToggle }) {
       {/* Optional Parameters Section */}
       <Box sx={{ mb: 6 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 4 }}>
-          <Science sx={{ color: "#2563EB", mr: 2, fontSize: "2rem" }} />
-          <Typography variant="h4" sx={{ fontWeight: 600, color: "#1E293B" }}>
+          <Science sx={{ color: "#0E6B66", mr: 2, fontSize: "2rem" }} />
+          <Typography variant="h4" sx={{ fontWeight: 600, color: "#16302F" }}>
             Optional Parameters
           </Typography>
           {FEATURES.ENABLE_DIAGNOSIS_DEBUG && (
@@ -127,8 +127,8 @@ function AdditionalDataStep({ formData, handleChange, handleSymptomToggle }) {
       {/* Symptoms Section */}
       <Box>
         <Box sx={{ display: "flex", alignItems: "center", mb: 4 }}>
-          <Psychology sx={{ color: "#2563EB", mr: 2, fontSize: "2rem" }} />
-          <Typography variant="h4" sx={{ fontWeight: 600, color: "#1E293B" }}>
+          <Psychology sx={{ color: "#0E6B66", mr: 2, fontSize: "2rem" }} />
+          <Typography variant="h4" sx={{ fontWeight: 600, color: "#16302F" }}>
             Clinical Symptoms
           </Typography>
           {FEATURES.ENABLE_DIAGNOSIS_DEBUG && (
@@ -141,7 +141,7 @@ function AdditionalDataStep({ formData, handleChange, handleSymptomToggle }) {
           )}
         </Box>
 
-        <Typography variant="body1" sx={{ mb: 3, color: "#475569" }}>
+        <Typography variant="body1" sx={{ mb: 3, color: "#4A5E5C" }}>
           Select any symptoms the patient is experiencing (optional):
         </Typography>
 

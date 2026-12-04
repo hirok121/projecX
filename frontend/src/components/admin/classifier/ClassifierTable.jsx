@@ -61,7 +61,7 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <Search sx={{ color: "#6B7280", fontSize: 28 }} />
+                <Search sx={{ color: "#4A5E5C", fontSize: 28 }} />
               </InputAdornment>
             ),
           }}
@@ -70,10 +70,10 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
             "& .MuiOutlinedInput-root": {
               backgroundColor: "white",
               fontSize: "1.1rem",
-              "& fieldset": { borderColor: "#E5E7EB" },
-              "&:hover fieldset": { borderColor: "#10B981" },
+              "& fieldset": { borderColor: "#D5DFDE" },
+              "&:hover fieldset": { borderColor: "#0E6B66" },
               "&.Mui-focused fieldset": {
-                borderColor: "#10B981",
+                borderColor: "#0E6B66",
                 borderWidth: 2,
               },
             },
@@ -100,12 +100,12 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                   fontSize: "0.95rem",
                   fontWeight: 500,
                   backgroundColor:
-                    diseaseFilter === "all" ? "#10B981" : "#F3F4F6",
-                  color: diseaseFilter === "all" ? "white" : "#6B7280",
+                    diseaseFilter === "all" ? "#0E6B66" : "#EDF2F2",
+                  color: diseaseFilter === "all" ? "white" : "#4A5E5C",
                   border: "none",
                   "&:hover": {
                     backgroundColor:
-                      diseaseFilter === "all" ? "#059669" : "#E5E7EB",
+                      diseaseFilter === "all" ? "#0A5450" : "#D5DFDE",
                   },
                 }}
               />
@@ -120,18 +120,18 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                     fontWeight: 500,
                     backgroundColor:
                       diseaseFilter === disease.id.toString()
-                        ? "#10B981"
-                        : "#F3F4F6",
+                        ? "#0E6B66"
+                        : "#EDF2F2",
                     color:
                       diseaseFilter === disease.id.toString()
                         ? "white"
-                        : "#6B7280",
+                        : "#4A5E5C",
                     border: "none",
                     "&:hover": {
                       backgroundColor:
                         diseaseFilter === disease.id.toString()
-                          ? "#059669"
-                          : "#E5E7EB",
+                          ? "#0A5450"
+                          : "#D5DFDE",
                     },
                   }}
                 />
@@ -146,13 +146,13 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                 sx={{
                   backgroundColor: "white",
                   "& .MuiOutlinedInput-notchedOutline": {
-                    borderColor: "#E5E7EB",
+                    borderColor: "#D5DFDE",
                   },
                   "&:hover .MuiOutlinedInput-notchedOutline": {
-                    borderColor: "#10B981",
+                    borderColor: "#0E6B66",
                   },
                   "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                    borderColor: "#10B981",
+                    borderColor: "#0E6B66",
                   },
                 }}
               >
@@ -166,7 +166,7 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
             </FormControl>
           )}
 
-          <Box sx={{ width: 1, height: 24, backgroundColor: "#E5E7EB" }} />
+          <Box sx={{ width: 1, height: 24, backgroundColor: "#D5DFDE" }} />
 
           {/* Modality Filter */}
           <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
@@ -178,12 +178,12 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                 fontSize: "0.95rem",
                 fontWeight: 500,
                 backgroundColor:
-                  modalityFilter === "all" ? "#10B981" : "#F3F4F6",
-                color: modalityFilter === "all" ? "white" : "#6B7280",
+                  modalityFilter === "all" ? "#0E6B66" : "#EDF2F2",
+                color: modalityFilter === "all" ? "white" : "#4A5E5C",
                 border: "none",
                 "&:hover": {
                   backgroundColor:
-                    modalityFilter === "all" ? "#059669" : "#E5E7EB",
+                    modalityFilter === "all" ? "#0A5450" : "#D5DFDE",
                 },
               }}
             />
@@ -197,12 +197,12 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                   fontSize: "0.95rem",
                   fontWeight: 500,
                   backgroundColor:
-                    modalityFilter === mod ? "#10B981" : "#F3F4F6",
-                  color: modalityFilter === mod ? "white" : "#6B7280",
+                    modalityFilter === mod ? "#0E6B66" : "#EDF2F2",
+                  color: modalityFilter === mod ? "white" : "#4A5E5C",
                   border: "none",
                   "&:hover": {
                     backgroundColor:
-                      modalityFilter === mod ? "#059669" : "#E5E7EB",
+                      modalityFilter === mod ? "#0A5450" : "#D5DFDE",
                   },
                 }}
               />
@@ -215,9 +215,9 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
             startIcon={<Upload />}
             onClick={() => onEdit(null)}
             sx={{
-              backgroundColor: "#10B981",
+              backgroundColor: "#0E6B66",
               px: 3,
-              "&:hover": { backgroundColor: "#059669" },
+              "&:hover": { backgroundColor: "#0A5450" },
             }}
           >
             Add Classifier
@@ -230,7 +230,7 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
         <TableContainer>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: "#ECFDF5" }}>
+              <TableRow sx={{ backgroundColor: "#E6F2F0" }}>
                 <TableCell sx={{ fontWeight: 600 }}>Classifier Name</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Disease</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Modality</TableCell>
@@ -255,7 +255,7 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                   .map((classifier) => (
                     <TableRow
                       key={classifier.id}
-                      sx={{ "&:hover": { backgroundColor: "#F8F9FA" } }}
+                      sx={{ "&:hover": { backgroundColor: "#F5F8F8" } }}
                     >
                       <TableCell>
                         <Typography variant="subtitle2">
@@ -275,8 +275,8 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                           label={classifier.modality}
                           size="small"
                           sx={{
-                            backgroundColor: "#ECFDF5",
-                            color: "#10B981",
+                            backgroundColor: "#E6F2F0",
+                            color: "#0E6B66",
                           }}
                         />
                       </TableCell>
@@ -322,7 +322,7 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
                           <IconButton
                             size="small"
                             onClick={() => onEdit(classifier)}
-                            sx={{ color: "#10B981" }}
+                            sx={{ color: "#0E6B66" }}
                           >
                             <Edit fontSize="small" />
                           </IconButton>
@@ -354,7 +354,7 @@ function ClassifierTable({ classifiers, diseases, onEdit, onDelete, onToggleActi
             setRowsPerPage(parseInt(e.target.value, 10));
             setPage(0);
           }}
-          sx={{ borderTop: "1px solid #E8EAED" }}
+          sx={{ borderTop: "1px solid #D5DFDE" }}
         />
       </Paper>
     </Box>

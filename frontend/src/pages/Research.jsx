@@ -182,7 +182,7 @@ function Research() {
           {" "}
           <Box sx={{ textAlign: "center", mb: 4 }}>
             <LibraryBooksIcon
-              sx={{ fontSize: "4rem", color: "#2563EB", mb: 2 }}
+              sx={{ fontSize: "4rem", color: "#0E6B66", mb: 2 }}
             />
             <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
               Research Hub
@@ -207,10 +207,10 @@ function Research() {
                     sx={{ textAlign: "center", p: 2, borderRadius: "16px" }}
                   >
                     <CardContent>
-                      <Box sx={{ color: "#2563EB", mb: 1 }}>{stat.icon}</Box>
+                      <Box sx={{ color: "#0E6B66", mb: 1 }}>{stat.icon}</Box>
                       <Typography
                         variant="h4"
-                        sx={{ fontWeight: 700, color: "#2563EB" }}
+                        sx={{ fontWeight: 700, color: "#0E6B66" }}
                       >
                         {stat.value}
                       </Typography>
@@ -258,10 +258,10 @@ function Research() {
                     startIcon={<OpenInNewIcon />}
                     size="small"
                     sx={{
-                      borderColor: "#2563EB",
-                      color: "#2563EB",
+                      borderColor: "#0E6B66",
+                      color: "#0E6B66",
                       "&:hover": {
-                        backgroundColor: "#2563EB",
+                        backgroundColor: "#0E6B66",
                         color: "white",
                       },
                     }}
@@ -315,10 +315,10 @@ function Research() {
                   variant="outlined"
                   size="small"
                   sx={{
-                    borderColor: "#2563EB",
-                    color: "#2563EB",
+                    borderColor: "#0E6B66",
+                    color: "#0E6B66",
                     "&:hover": {
-                      backgroundColor: "#2563EB",
+                      backgroundColor: "#0E6B66",
                       color: "white",
                     },
                   }}
@@ -382,7 +382,7 @@ function Research() {
           {/* Call to Action Section */}
           <Box sx={{ mt: 6, textAlign: "center" }}>
             <Card
-              sx={{ p: 4, borderRadius: "16px", backgroundColor: "#f8fafc" }}
+              sx={{ p: 4, borderRadius: "16px", backgroundColor: "#F5F8F8" }}
             >
               <CardContent>
                 <Typography variant="h4" sx={{ fontWeight: 700, mb: 2 }}>
@@ -412,8 +412,8 @@ function Research() {
                     href="/diagnosis"
                     startIcon={<DiagnosisIcon />}
                     sx={{
-                      backgroundColor: "#2563EB",
-                      "&:hover": { backgroundColor: "#1d4ed8" },
+                      backgroundColor: "#0E6B66",
+                      "&:hover": { backgroundColor: "#0A5450" },
                       px: 3,
                     }}
                   >
@@ -426,10 +426,10 @@ function Research() {
                     href="/ai-assistant"
                     startIcon={<SmartToyIcon />}
                     sx={{
-                      borderColor: "#2563EB",
-                      color: "#2563EB",
+                      borderColor: "#0E6B66",
+                      color: "#0E6B66",
                       "&:hover": {
-                        backgroundColor: "#2563EB",
+                        backgroundColor: "#0E6B66",
                         color: "white",
                       },
                       px: 3,

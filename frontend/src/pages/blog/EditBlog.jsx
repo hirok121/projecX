@@ -191,7 +191,7 @@ function EditBlog() {
         <NavBar />
         <Container maxWidth="lg" sx={{ py: 8 }}>
           <Box sx={{ display: "flex", justifyContent: "center" }}>
-            <CircularProgress sx={{ color: "#10B981" }} size={60} />
+            <CircularProgress sx={{ color: "#0E6B66" }} size={60} />
           </Box>
         </Container>
       </>
@@ -201,7 +201,7 @@ function EditBlog() {
   return (
     <>
       <NavBar />
-      <Box sx={{ bgcolor: "#F9FAFB", minHeight: "100vh", py: 4 }}>
+      <Box sx={{ bgcolor: "#F5F8F8", minHeight: "100vh", py: 4 }}>
         <Container maxWidth="lg">
           {/* Header */}
           <Box sx={{ mb: 4 }}>
@@ -209,10 +209,10 @@ function EditBlog() {
               startIcon={<ArrowBack />}
               onClick={() => navigate(-1)}
               sx={{
-                color: "#10B981",
+                color: "#0E6B66",
                 fontWeight: 600,
                 mb: 2,
-                "&:hover": { bgcolor: "#ECFDF5" },
+                "&:hover": { bgcolor: "#E6F2F0" },
               }}
             >
               Back
@@ -227,7 +227,7 @@ function EditBlog() {
             >
               Edit Blog Post
             </Typography>
-            <Typography variant="body1" sx={{ color: "#666666" }}>
+            <Typography variant="body1" sx={{ color: "#4A5E5C" }}>
               Update your blog post content and settings
             </Typography>
           </Box>
@@ -271,14 +271,14 @@ function EditBlog() {
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     "&:hover fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                     "&.Mui-focused fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                   },
                   "& .MuiInputLabel-root.Mui-focused": {
-                    color: "#10B981",
+                    color: "#0E6B66",
                   },
                 }}
               />
@@ -296,14 +296,14 @@ function EditBlog() {
                   sx={{
                     "& .MuiOutlinedInput-root": {
                       "&:hover fieldset": {
-                        borderColor: "#10B981",
+                        borderColor: "#0E6B66",
                       },
                       "&.Mui-focused fieldset": {
-                        borderColor: "#10B981",
+                        borderColor: "#0E6B66",
                       },
                     },
                     "& .MuiInputLabel-root.Mui-focused": {
-                      color: "#10B981",
+                      color: "#0E6B66",
                     },
                   }}
                 />
@@ -311,13 +311,13 @@ function EditBlog() {
                   onClick={generateSlug}
                   variant="outlined"
                   sx={{
-                    color: "#10B981",
-                    borderColor: "#10B981",
+                    color: "#0E6B66",
+                    borderColor: "#0E6B66",
                     fontWeight: 600,
                     px: 3,
                     "&:hover": {
-                      borderColor: "#059669",
-                      bgcolor: "#ECFDF5",
+                      borderColor: "#0A5450",
+                      bgcolor: "#E6F2F0",
                     },
                   }}
                 >
@@ -339,14 +339,14 @@ function EditBlog() {
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     "&:hover fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                     "&.Mui-focused fieldset": {
-                      borderColor: "#10B981",
+                      borderColor: "#0E6B66",
                     },
                   },
                   "& .MuiInputLabel-root.Mui-focused": {
-                    color: "#10B981",
+                    color: "#0E6B66",
                   },
                 }}
               />
@@ -369,7 +369,7 @@ function EditBlog() {
                         maxWidth: "100%",
                         maxHeight: 300,
                         borderRadius: 2,
-                        border: "2px solid #E5E7EB",
+                        border: "2px solid #D5DFDE",
                       }}
                     />
                     <IconButton
@@ -380,7 +380,7 @@ function EditBlog() {
                         right: 8,
                         bgcolor: "white",
                         boxShadow: 2,
-                        "&:hover": { bgcolor: "#FEE2E2", color: "#EF4444" },
+                        "&:hover": { bgcolor: "#FBEAE8", color: "#B42318" },
                       }}
                     >
                       <CloseIcon />
@@ -392,12 +392,12 @@ function EditBlog() {
                     variant="outlined"
                     startIcon={<CloudUpload />}
                     sx={{
-                      color: "#10B981",
-                      borderColor: "#10B981",
+                      color: "#0E6B66",
+                      borderColor: "#0E6B66",
                       fontWeight: 600,
                       "&:hover": {
-                        borderColor: "#059669",
-                        bgcolor: "#ECFDF5",
+                        borderColor: "#0A5450",
+                        bgcolor: "#E6F2F0",
                       },
                     }}
                   >
@@ -431,10 +431,10 @@ function EditBlog() {
                       flex: 1,
                       "& .MuiOutlinedInput-root": {
                         "&:hover fieldset": {
-                          borderColor: "#10B981",
+                          borderColor: "#0E6B66",
                         },
                         "&.Mui-focused fieldset": {
-                          borderColor: "#10B981",
+                          borderColor: "#0E6B66",
                         },
                       },
                     }}
@@ -444,8 +444,8 @@ function EditBlog() {
                     variant="contained"
                     startIcon={<Add />}
                     sx={{
-                      bgcolor: "#10B981",
-                      "&:hover": { bgcolor: "#059669" },
+                      bgcolor: "#0E6B66",
+                      "&:hover": { bgcolor: "#0A5450" },
                     }}
                   >
                     Add
@@ -458,10 +458,10 @@ function EditBlog() {
                       label={tag}
                       onDelete={() => handleRemoveTag(tag)}
                       sx={{
-                        bgcolor: "#ECFDF5",
-                        color: "#10B981",
+                        bgcolor: "#E6F2F0",
+                        color: "#0E6B66",
                         fontWeight: 600,
-                        border: "1px solid #D1FAE5",
+                        border: "1px solid #CFE6E3",
                       }}
                     />
                   ))}
@@ -480,11 +480,11 @@ function EditBlog() {
                     "& .MuiTab-root": {
                       fontWeight: 600,
                       "&.Mui-selected": {
-                        color: "#10B981",
+                        color: "#0E6B66",
                       },
                     },
                     "& .MuiTabs-indicator": {
-                      backgroundColor: "#10B981",
+                      backgroundColor: "#0E6B66",
                     },
                   }}
                 >
@@ -508,10 +508,10 @@ function EditBlog() {
                         fontFamily: "monospace",
                         fontSize: "0.95rem",
                         "&:hover fieldset": {
-                          borderColor: "#10B981",
+                          borderColor: "#0E6B66",
                         },
                         "&.Mui-focused fieldset": {
-                          borderColor: "#10B981",
+                          borderColor: "#0E6B66",
                         },
                       },
                     }}
@@ -520,10 +520,10 @@ function EditBlog() {
                   <Box
                     sx={{
                       p: 3,
-                      border: "1px solid #E5E7EB",
+                      border: "1px solid #D5DFDE",
                       borderRadius: 2,
                       minHeight: 400,
-                      bgcolor: "#FAFAFA",
+                      bgcolor: "#F5F8F8",
                       "& h1": { fontSize: "2rem", mb: 2, mt: 3 },
                       "& h2": { fontSize: "1.5rem", mb: 1.5, mt: 2.5 },
                       "& h3": { fontSize: "1.25rem", mb: 1, mt: 2 },
@@ -531,22 +531,22 @@ function EditBlog() {
                       "& ul, & ol": { mb: 2, pl: 4 },
                       "& li": { mb: 1 },
                       "& code": {
-                        bgcolor: "#F3F4F6",
+                        bgcolor: "#EDF2F2",
                         px: 1,
                         py: 0.5,
                         borderRadius: 1,
                         fontFamily: "monospace",
                       },
                       "& pre": {
-                        bgcolor: "#1F2937",
-                        color: "#F9FAFB",
+                        bgcolor: "#16302F",
+                        color: "#F5F8F8",
                         p: 2,
                         borderRadius: 2,
                         overflow: "auto",
                       },
                       "& pre code": {
                         bgcolor: "transparent",
-                        color: "#10B981",
+                        color: "#0E6B66",
                       },
                     }}
                   >
@@ -563,11 +563,11 @@ function EditBlog() {
                     onChange={handlePublishedToggle}
                     sx={{
                       "& .MuiSwitch-switchBase.Mui-checked": {
-                        color: "#10B981",
+                        color: "#0E6B66",
                       },
                       "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
                         {
-                          backgroundColor: "#10B981",
+                          backgroundColor: "#0E6B66",
                         },
                     }}
                   />
@@ -588,13 +588,13 @@ function EditBlog() {
               onClick={handlePreview}
               variant="outlined"
               sx={{
-                color: "#10B981",
-                borderColor: "#10B981",
+                color: "#0E6B66",
+                borderColor: "#0E6B66",
                 fontWeight: 600,
                 px: 3,
                 "&:hover": {
-                  borderColor: "#059669",
-                  bgcolor: "#ECFDF5",
+                  borderColor: "#0A5450",
+                  bgcolor: "#E6F2F0",
                 },
               }}
             >
@@ -606,18 +606,18 @@ function EditBlog() {
               disabled={saving}
               variant="contained"
               sx={{
-                bgcolor: "#10B981",
+                bgcolor: "#0E6B66",
                 color: "white",
                 fontWeight: 600,
                 px: 4,
                 py: 1.5,
-                boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
+                boxShadow: "0 4px 12px rgba(14, 107, 102, 0.3)",
                 "&:hover": {
-                  bgcolor: "#059669",
-                  boxShadow: "0 6px 16px rgba(16, 185, 129, 0.4)",
+                  bgcolor: "#0A5450",
+                  boxShadow: "0 6px 16px rgba(14, 107, 102, 0.4)",
                 },
                 "&:disabled": {
-                  bgcolor: "#D1FAE5",
+                  bgcolor: "#CFE6E3",
                 },
               }}
             >
@@ -643,13 +643,13 @@ function EditBlog() {
         <DialogContent sx={{ p: 0 }}>
           <BlogView blogData={previewBlogData} isPreview={true} />
         </DialogContent>
-        <DialogActions sx={{ p: 2, bgcolor: "#F9FAFB" }}>
+        <DialogActions sx={{ p: 2, bgcolor: "#F5F8F8" }}>
           <Button
             onClick={() => setPreviewDialogOpen(false)}
             sx={{
-              color: "#666666",
+              color: "#4A5E5C",
               fontWeight: 600,
-              "&:hover": { bgcolor: "#E5E7EB" },
+              "&:hover": { bgcolor: "#D5DFDE" },
             }}
           >
             Close Preview

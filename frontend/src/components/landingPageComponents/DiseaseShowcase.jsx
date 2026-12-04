@@ -64,7 +64,7 @@ const DiseaseShowcase = ({ id }) => {
   }, []);
 
   const handleDiseaseClick = (disease) => {
-    navigate(`/diagnosis/${disease.id}/modality`);
+    navigate(`/diagnosis/${disease.id}/models`);
   };
 
   return (

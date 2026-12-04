@@ -1,343 +1,292 @@
 import { useState, useEffect } from "react";
-import {
-  Container,
-  Typography,
-  Paper,
-  Box,
-  Button,
-  CircularProgress,
-  Alert,
-} from "@mui/material";
-import { useLocation, useNavigate } from "react-router-dom";
+import PropTypes from "prop-types";
+import { Box, Button, CircularProgress, Alert, Link, Typography } from "@mui/material";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { diagnosisAPI } from "../../services/diagnosisAPI";
 import { classifierAPI } from "../../services/classifierAPI";
 import NavBar from "../../components/layout/NavBar";
 import ImageUploadForm from "../../components/diagnosis/ImageUploadForm";
-import ClassifierInfoCard from "../../components/diagnosis/ClassifierInfoCard";
 import PatientInfoSection from "../../components/diagnosis/PatientInfoSection";
+import { isValidAge } from "../../utils/resultFormat";
 import ClinicalDataSection from "../../components/diagnosis/ClinicalDataSection";
-import DiagnosisResultDialog from "../../components/diagnosis/DiagnosisResultDialog";
 import Footer from "../../components/landingPageComponents/Footer.jsx";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import logger from "../../utils/logger";
+import { colors, radius, type } from "../../theme/tokens";
+
+const MODALITY_TITLES = {
+  tabular: "Enter your lab values",
+  mri: "Upload your MRI scan",
+  ct: "Upload your CT scan",
+  xray: "Upload your X-ray",
+};
 
 function PredictionForm() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { diseaseId } = useParams();
   const { selectedModel, modality, disease } = location.state || {};
 
   const [inputData, setInputData] = useState({});
   const [imageFile, setImageFile] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [requiredFeatures, setRequiredFeatures] = useState([]);
-  const [featureMetadata, setFeatureMetadata] = useState({});
-  const [classifierData, setClassifierData] = useState(null);
-  const [fetchingFeatures, setFetchingFeatures] = useState(true);
+  const [classifier, setClassifier] = useState(null);
+  const [loadingModel, setLoadingModel] = useState(true);
 
-  // Patient information
   const [patientName, setPatientName] = useState("");
   const [patientAge, setPatientAge] = useState("");
   const [patientSex, setPatientSex] = useState("");
 
-  // Dialog state
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [diagnosisResponse, setDiagnosisResponse] = useState(null);
+  const isTabular = modality === "tabular";
+  const requiredFeatures = Array.isArray(classifier?.required_features)
+    ? classifier.required_features
+    : [];
+  const featureMetadata = classifier?.feature_metadata || {};
 
-  // Fetch classifier data including features and metadata
   useEffect(() => {
-    const fetchClassifierData = async () => {
-      if (!selectedModel) {
-        setFetchingFeatures(false);
-        return;
-      }
-
-      try {
-        setFetchingFeatures(true);
-
-        // Fetch the full classifier data
-        const classifier = await classifierAPI.getClassifier(selectedModel.id);
-        setClassifierData(classifier);
-
-        if (
-          classifier.required_features &&
-          Array.isArray(classifier.required_features)
-        ) {
-          setRequiredFeatures(classifier.required_features);
-        } else {
-          setRequiredFeatures([]);
-        }
-
-        if (classifier.feature_metadata) {
-          setFeatureMetadata(classifier.feature_metadata);
-        }
-      } catch (err) {
+    if (!selectedModel) {
+      setLoadingModel(false);
+      return;
+    }
+    setLoadingModel(true);
+    classifierAPI
+      .getClassifier(selectedModel.id)
+      .then(setClassifier)
+      .catch((err) => {
         logger.error("Failed to fetch classifier data:", err);
-        setError("Failed to load classifier information. Please try again.");
-      } finally {
-        setFetchingFeatures(false);
-      }
-    };
-
-    fetchClassifierData();
+        setError("The model details couldn't be loaded. Refresh the page to try again.");
+      })
+      .finally(() => setLoadingModel(false));
   }, [selectedModel]);
 
+  const filledFlags = requiredFeatures.map(
+    (f) => inputData[f] !== undefined && inputData[f] !== ""
+  );
+  const filled = filledFlags.filter(Boolean).length;
+  const needed = Math.ceil(requiredFeatures.length / 2);
+
+  const missingDetails = [
+    !patientName.trim() && "name",
+    !isValidAge(patientAge) && "age",
+    !patientSex && "sex",
+  ].filter(Boolean);
+
+  const dataReady = isTabular
+    ? requiredFeatures.length > 0 && filled >= needed
+    : imageFile !== null;
+  const canSubmit = dataReady && missingDetails.length === 0;
+
+  let statusText;
+  if (dataReady && missingDetails.length > 0)
+    statusText = `Add the patient's ${missingDetails.join(", ").replace(/, ([^,]*)$/, " and $1")} to continue.`;
+  else if (!isTabular) statusText = imageFile ? "Image ready." : "Choose an image to continue.";
+  else if (filled < needed) statusText = `${filled} of ${requiredFeatures.length} filled. Fill in ${needed - filled} more to continue.`;
+  else if (filled < requiredFeatures.length) statusText = `${filled} of ${requiredFeatures.length} filled. Missing values will be estimated.`;
+  else statusText = `All ${requiredFeatures.length} values filled.`;
+
   const handleSubmit = async () => {
-    setLoading(true);
+    setSubmitting(true);
     setError(null);
-
     try {
-      // Use the selected classifier
-      const classifierId = selectedModel.id;
-
-      // Always use FormData to match backend expectations
       const formData = new FormData();
-      formData.append("classifier_id", classifierId);
-
+      formData.append("classifier_id", selectedModel.id);
       if (patientName) formData.append("name", patientName);
       if (patientAge) formData.append("age", patientAge);
       if (patientSex) formData.append("sex", patientSex);
 
-      if (modality === "tabular") {
-        // For tabular data, send as JSON string
-        if (inputData) {
-          formData.append("input_data", JSON.stringify(inputData));
-        }
-      } else {
-        // For image modalities - include image file
-        if (imageFile) {
-          formData.append("input_file", imageFile);
-        } else {
-          setError("Please upload an image file");
-          setLoading(false);
-          return;
-        }
+      if (isTabular) {
+        formData.append("input_data", JSON.stringify(inputData));
+      } else if (imageFile) {
+        formData.append("input_file", imageFile);
       }
 
       const response = await diagnosisAPI.predictWithImage(formData);
-
-      // Show dialog with response
-      if (response && response.id) {
-        setDiagnosisResponse(response);
-        setDialogOpen(true);
+      if (response?.id) {
+        // The result page shows progress and fills in when the result is ready.
+        navigate(`/diagnosis/${response.id}`);
       }
     } catch (err) {
       logger.error("Prediction failed:", err);
       setError(
         err.response?.data?.detail ||
-          "Prediction failed. Please try again or contact support."
+          "The request couldn't be sent. Check your connection and try again."
       );
-    } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
-  const handleGoHome = () => {
-    setDialogOpen(false);
-    navigate("/");
-  };
-
-  const handleNewDiagnosis = () => {
-    setDialogOpen(false);
-    navigate("/diagnosis");
-  };
-
-  const handleBack = () => {
-    navigate(-1);
-  };
-
-  const getModalityLabel = () => {
-    const labels = {
-      mri: "MRI",
-      ct: "CT Scan",
-      xray: "X-Ray",
-      tabular: "Lab Data",
-    };
-    return labels[modality?.toLowerCase()] || modality?.toUpperCase();
-  };
-
-  const getFilledFieldsCount = () => {
-    return requiredFeatures.filter(
-      (field) => inputData[field] && inputData[field] !== ""
-    ).length;
-  };
-
-  const getFilledPercentage = () => {
-    if (requiredFeatures.length === 0) return 0;
-    return (getFilledFieldsCount() / requiredFeatures.length) * 100;
-  };
-
-  const isFormValid = () => {
-    if (modality === "tabular") {
-      // Require at least 50% of fields to be filled
-      return getFilledPercentage() >= 50;
-    } else {
-      // Check if image is uploaded
-      return imageFile !== null;
-    }
-  };
-
-  const handleFieldChange = (field, value) => {
-    setInputData({ ...inputData, [field]: value });
-  };
+  const goBack = () => navigate(`/diagnosis/${diseaseId}/models`);
 
   if (!disease || !selectedModel) {
     return (
-      <Box sx={{ backgroundColor: "#F0F4F8", minHeight: "100vh" }}>
+      <Box sx={{ backgroundColor: colors.surface, minHeight: "100vh" }}>
         <NavBar />
-        <Container maxWidth="lg" sx={{ py: 4 }}>
-          <Alert severity="error">
-            Invalid session. Please start from the disease selection page.
+        <Box sx={{ maxWidth: 760, mx: "auto", px: { xs: 2, sm: 3 }, py: 5 }}>
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Choose a test first. This page needs a test and a model.
           </Alert>
-          <Button
-            variant="contained"
-            onClick={() => navigate("/diagnosis")}
-            sx={{ mt: 2 }}
-          >
-            Go to Disease Selection
+          <Button variant="contained" onClick={() => navigate("/diagnosis")}>
+            Choose a test
           </Button>
-        </Container>
+        </Box>
       </Box>
     );
   }
 
   return (
-    <Box sx={{ backgroundColor: "#F0F4F8", minHeight: "100vh" }}>
+    <Box sx={{ backgroundColor: colors.surface, minHeight: "100vh" }}>
       <NavBar />
 
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        {/* Back Button */}
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={handleBack}
-          sx={{ mb: 3 }}
-        >
-          Back to Model Selection
+      <Box component="main" sx={{ maxWidth: 760, mx: "auto", px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 5 } }}>
+        <Button startIcon={<ArrowBackIcon />} onClick={goBack} sx={{ mb: 2, px: 0 }}>
+          Choose a different model
         </Button>
 
-        {/* Classifier Info Card */}
-        {classifierData && (
-          <ClassifierInfoCard
-            classifierData={classifierData}
-            disease={disease}
-            modality={modality}
-          />
+        <Typography component="h1" sx={{ fontSize: { xs: type.xl, sm: type.xxl }, fontWeight: 700, lineHeight: 1.15, color: colors.ink }}>
+          {MODALITY_TITLES[modality] || "Enter your data"}
+        </Typography>
+        {isTabular && requiredFeatures.length > 0 && (
+          <Typography sx={{ color: colors.ink, mt: 1, maxWidth: "62ch" }}>
+            Copy the numbers from your lab report. You need at least {needed} of the{" "}
+            {requiredFeatures.length}; the more you fill in, the more reliable the result.
+          </Typography>
         )}
+        <ModelSummary disease={disease} classifier={classifier || selectedModel} />
 
-        {/* Header */}
-        <Typography
-          variant="h4"
-          gutterBottom
-          sx={{ fontWeight: 700, color: "#10B981" }}
-        >
-          Enter {getModalityLabel()} Data
-        </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-          Provide the required data for prediction
-        </Typography>
-
-        {/* Error Alert */}
         {error && (
-          <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
+          <Alert severity="error" sx={{ mt: 3 }} onClose={() => setError(null)}>
             {error}
           </Alert>
         )}
 
-        {/* Main Form Area */}
-        <Paper sx={{ p: 3, borderRadius: 2 }}>
-          {fetchingFeatures ? (
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                minHeight: 200,
-              }}
-            >
-              <CircularProgress />
-            </Box>
-          ) : modality === "tabular" ? (
-            <Box>
-              <PatientInfoSection
-                patientName={patientName}
-                setPatientName={setPatientName}
-                patientAge={patientAge}
-                setPatientAge={setPatientAge}
-                patientSex={patientSex}
-                setPatientSex={setPatientSex}
-              />
+        <Box
+          sx={{
+            mt: 3,
+            p: { xs: 2, sm: 3 },
+            backgroundColor: colors.paper,
+            border: `1px solid ${colors.line}`,
+            borderRadius: `${radius.panel}px`,
+          }}
+        >
+          <PatientInfoSection
+            patientName={patientName}
+            setPatientName={setPatientName}
+            patientAge={patientAge}
+            setPatientAge={setPatientAge}
+            patientSex={patientSex}
+            setPatientSex={setPatientSex}
+          />
 
-              <ClinicalDataSection
-                requiredFeatures={requiredFeatures}
-                featureMetadata={featureMetadata}
-                inputData={inputData}
-                handleFieldChange={handleFieldChange}
-                getFilledFieldsCount={getFilledFieldsCount}
-                getFilledPercentage={getFilledPercentage}
-              />
+          {loadingModel ? (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, py: 4 }} role="status">
+              <CircularProgress size={24} />
+              <Typography sx={{ color: colors.muted }}>Loading the form…</Typography>
             </Box>
+          ) : isTabular ? (
+            <ClinicalDataSection
+              requiredFeatures={requiredFeatures}
+              featureMetadata={featureMetadata}
+              inputData={inputData}
+              handleFieldChange={(field, value) => setInputData((d) => ({ ...d, [field]: value }))}
+            />
           ) : (
-            <Box>
-              {/* Patient Info for Image Modalities */}
-              <PatientInfoSection
-                patientName={patientName}
-                setPatientName={setPatientName}
-                patientAge={patientAge}
-                setPatientAge={setPatientAge}
-                patientSex={patientSex}
-                setPatientSex={setPatientSex}
-              />
-
-              {/* Image Upload */}
-              <Box sx={{ mt: 3 }}>
-                <ImageUploadForm
-                  modality={modality}
-                  imageFile={imageFile}
-                  onChange={setImageFile}
-                />
-              </Box>
-            </Box>
+            <ImageUploadForm modality={modality} imageFile={imageFile} onChange={setImageFile} />
           )}
 
-          {/* Submit Button */}
-          <Box sx={{ mt: 4, display: "flex", gap: 2 }}>
-            <Button variant="outlined" onClick={handleBack} disabled={loading}>
-              Back
-            </Button>
+          {/* Action bar: stays on screen while scrolling through long forms */}
+          <Box
+            sx={{
+              position: "sticky",
+              bottom: 0,
+              zIndex: 2,
+              mt: 3,
+              mx: { xs: -2, sm: -3 },
+              mb: { xs: -2, sm: -3 },
+              px: { xs: 2, sm: 3 },
+              py: 2,
+              display: "flex",
+              flexDirection: { xs: "column", sm: "row" },
+              alignItems: { xs: "stretch", sm: "center" },
+              gap: 2,
+              backgroundColor: colors.paper,
+              borderTop: `1px solid ${colors.line}`,
+              borderRadius: `0 0 ${radius.panel}px ${radius.panel}px`,
+              boxShadow: "0 -6px 12px -10px rgba(22, 48, 47, 0.35)",
+            }}
+          >
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              {isTabular && requiredFeatures.length > 0 && (
+                <Box aria-hidden="true" sx={{ display: "flex", gap: "3px", mb: 0.75 }}>
+                  {filledFlags.map((isFilled, i) => (
+                    <Box
+                      key={requiredFeatures[i]}
+                      sx={{
+                        flex: 1,
+                        maxWidth: 28,
+                        height: 6,
+                        borderRadius: "2px",
+                        backgroundColor: isFilled ? colors.primary : colors.line,
+                        outline: i === needed - 1 ? `1px solid ${colors.muted}` : "none",
+                        outlineOffset: 1,
+                      }}
+                    />
+                  ))}
+                </Box>
+              )}
+              <Typography role="status" sx={{ fontSize: type.sm, color: canSubmit ? colors.ink : colors.muted }}>
+                {statusText}
+              </Typography>
+            </Box>
             <Button
               variant="contained"
-              onClick={handleSubmit}
-              disabled={loading || !isFormValid() || fetchingFeatures}
               size="large"
-              fullWidth
-              sx={{
-                backgroundColor: "#10B981",
-                "&:hover": { backgroundColor: "#059669" },
-              }}
+              onClick={handleSubmit}
+              disabled={submitting || loadingModel || !canSubmit}
+              sx={{ minWidth: { xs: "100%", sm: 200 }, flexShrink: 0 }}
             >
-              {loading ? (
+              {submitting ? (
                 <>
-                  <CircularProgress size={24} sx={{ mr: 1 }} />
-                  Running Prediction...
+                  <CircularProgress size={20} sx={{ mr: 1, color: "inherit" }} />
+                  Getting your result…
                 </>
               ) : (
-                "Run Prediction"
+                "Get my result"
               )}
             </Button>
           </Box>
-        </Paper>
-      </Container>
+        </Box>
+      </Box>
 
-      {/* Result Dialog */}
-      <DiagnosisResultDialog
-        open={dialogOpen}
-        response={diagnosisResponse}
-        onGoHome={handleGoHome}
-        onNewDiagnosis={handleNewDiagnosis}
-      />
       <Footer />
     </Box>
   );
 }
+
+function ModelSummary({ disease, classifier }) {
+  const parts = [];
+  if (classifier?.model_type) parts.push(classifier.model_type);
+  if (classifier?.accuracy) parts.push(`reported accuracy ${Math.round(classifier.accuracy * 1000) / 10}%`);
+  if (classifier?.training_samples) parts.push(`trained on ${classifier.training_samples.toLocaleString()} cases`);
+  return (
+    <Typography sx={{ color: colors.muted, mt: 1 }}>
+      {disease?.name} — using {classifier?.name}
+      {parts.length > 0 && ` (${parts.join(", ")})`}
+      {classifier?.paper_link && (
+        <>
+          {". "}
+          <Link href={classifier.paper_link} target="_blank" rel="noopener noreferrer">
+            Research paper
+          </Link>
+        </>
+      )}
+    </Typography>
+  );
+}
+
+ModelSummary.propTypes = {
+  disease: PropTypes.object,
+  classifier: PropTypes.object,
+};
 
 export default PredictionForm;

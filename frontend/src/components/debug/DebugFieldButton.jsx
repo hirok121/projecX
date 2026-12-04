@@ -150,7 +150,7 @@ function DebugFieldButton({
         onClick={handleDebugClick}
         size="small"
         sx={{
-          color: "#ff9800",
+          color: "#A15C07",
           backgroundColor: "rgba(255, 152, 0, 0.1)",
           border: "1px solid rgba(255, 152, 0, 0.3)",
           ml: 1,

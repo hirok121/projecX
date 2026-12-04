@@ -36,8 +36,7 @@ export const LazyComponents = {
   
   // New Diagnosis Platform Components
   DiagnosisMain: lazy(() => import('../pages/diagnosis/DiagnosisMain')),
-  ModalitySelector: lazy(() => import('../pages/diagnosis/ModalitySelector')),
-  ModelSelector: lazy(() => import('../pages/diagnosis/ModelSelector')),
+  DiseaseModels: lazy(() => import('../pages/diagnosis/DiseaseModels')),
   PredictionForm: lazy(() => import('../pages/diagnosis/PredictionForm')),
   ResultsPage: lazy(() => import('../pages/diagnosis/ResultsPage')),
   
