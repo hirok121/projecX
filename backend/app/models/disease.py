@@ -66,6 +66,12 @@ class Disease(Base):
         lazy="select",
     )
 
+    @property
+    def model_modalities(self):
+        """The kinds of data this disease's active models read, in ModalityType order."""
+        used = {c.modality.value for c in self.classifiers if c.is_active}
+        return [m.value for m in ModalityType if m.value in used]
+
     @validates("available_modalities")
     def validate_modalities(self, key, value):
         """Validate that all modalities are valid ModalityType enum values."""

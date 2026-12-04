@@ -34,6 +34,29 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/diagnosis", tags=["diagnosis"])
 
 
+def _to_response(diagnosis) -> dict:
+    """A diagnosis record plus the disease and classifier details shown with it."""
+    disease = diagnosis.disease
+    classifier = diagnosis.classifier
+    fields = (
+        "id", "user_id", "disease_id", "classifier_id", "modality", "name", "age", "sex",
+        "input_file", "input_data", "prediction", "confidence", "probabilities",
+        "error_message", "processing_time", "created_at", "started_at", "completed_at",
+    )
+    return {
+        **{field: getattr(diagnosis, field) for field in fields},
+        "status": diagnosis.status.value if diagnosis.status else None,
+        "disease_name": disease.name if disease else None,
+        "disease_description": disease.description if disease else None,
+        "disease_blog_link": disease.blog_link if disease else None,
+        "classifier_name": classifier.name if classifier else None,
+        "classifier_title": classifier.name if classifier else None,
+        "classifier_description": classifier.description if classifier else None,
+        "classifier_blog_link": classifier.blog_link if classifier else None,
+        "classifier_paper_link": classifier.paper_link if classifier else None,
+    }
+
+
 @router.post("/", response_model=DiagnosisAcknowledgement)
 @track_endpoint_performance("diagnosis", "create")
 async def create_diagnosis(
@@ -80,8 +103,7 @@ async def create_diagnosis(
                 ".gif",
                 ".webp",
                 ".bmp",
-                ".dcm",
-            ]
+            ]  # DICOM (.dcm) is not supported by the image engine yet
             file_ext = input_file.filename[input_file.filename.rfind(".") :].lower()
             if file_ext not in allowed_extensions:
                 raise HTTPException(
@@ -170,54 +192,7 @@ def get_diagnosis(
             db=db, diagnosis_id=diagnosis_id, user_id=current_user.id
         )
 
-        # Enrich with disease and classifier information
-        diagnosis_dict = {
-            "id": diagnosis.id,
-            "user_id": diagnosis.user_id,
-            "disease_id": diagnosis.disease_id,
-            "classifier_id": diagnosis.classifier_id,
-            "modality": diagnosis.modality,
-            "name": diagnosis.name,
-            "age": diagnosis.age,
-            "sex": diagnosis.sex,
-            "input_file": diagnosis.input_file,
-            "input_data": diagnosis.input_data,
-            "prediction": diagnosis.prediction,
-            "confidence": diagnosis.confidence,
-            "probabilities": diagnosis.probabilities,
-            "status": diagnosis.status.value if diagnosis.status else None,
-            "error_message": diagnosis.error_message,
-            "processing_time": diagnosis.processing_time,
-            "created_at": diagnosis.created_at,
-            "started_at": diagnosis.started_at,
-            "completed_at": diagnosis.completed_at,
-            # Disease info
-            "disease_name": diagnosis.disease.name if diagnosis.disease else None,
-            "disease_description": (
-                diagnosis.disease.description if diagnosis.disease else None
-            ),
-            "disease_blog_link": (
-                diagnosis.disease.blog_link if diagnosis.disease else None
-            ),
-            # Classifier info
-            "classifier_name": (
-                diagnosis.classifier.name if diagnosis.classifier else None
-            ),
-            "classifier_title": (
-                diagnosis.classifier.name if diagnosis.classifier else None
-            ),
-            "classifier_description": (
-                diagnosis.classifier.description if diagnosis.classifier else None
-            ),
-            "classifier_blog_link": (
-                diagnosis.classifier.blog_link if diagnosis.classifier else None
-            ),
-            "classifier_paper_link": (
-                diagnosis.classifier.paper_link if diagnosis.classifier else None
-            ),
-        }
-
-        return diagnosis_dict
+        return _to_response(diagnosis)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -248,57 +223,7 @@ def get_my_diagnoses(
         limit=limit,
     )
 
-    # Enrich with disease and classifier information
-    enriched_diagnoses = []
-    for diagnosis in diagnoses:
-        diagnosis_dict = {
-            "id": diagnosis.id,
-            "user_id": diagnosis.user_id,
-            "disease_id": diagnosis.disease_id,
-            "classifier_id": diagnosis.classifier_id,
-            "modality": diagnosis.modality,
-            "name": diagnosis.name,
-            "age": diagnosis.age,
-            "sex": diagnosis.sex,
-            "input_file": diagnosis.input_file,
-            "input_data": diagnosis.input_data,
-            "prediction": diagnosis.prediction,
-            "confidence": diagnosis.confidence,
-            "probabilities": diagnosis.probabilities,
-            "status": diagnosis.status.value if diagnosis.status else None,
-            "error_message": diagnosis.error_message,
-            "processing_time": diagnosis.processing_time,
-            "created_at": diagnosis.created_at,
-            "started_at": diagnosis.started_at,
-            "completed_at": diagnosis.completed_at,
-            # Disease info
-            "disease_name": diagnosis.disease.name if diagnosis.disease else None,
-            "disease_description": (
-                diagnosis.disease.description if diagnosis.disease else None
-            ),
-            "disease_blog_link": (
-                diagnosis.disease.blog_link if diagnosis.disease else None
-            ),
-            # Classifier info
-            "classifier_name": (
-                diagnosis.classifier.name if diagnosis.classifier else None
-            ),
-            "classifier_title": (
-                diagnosis.classifier.name if diagnosis.classifier else None
-            ),
-            "classifier_description": (
-                diagnosis.classifier.description if diagnosis.classifier else None
-            ),
-            "classifier_blog_link": (
-                diagnosis.classifier.blog_link if diagnosis.classifier else None
-            ),
-            "classifier_paper_link": (
-                diagnosis.classifier.paper_link if diagnosis.classifier else None
-            ),
-        }
-        enriched_diagnoses.append(diagnosis_dict)
-
-    return enriched_diagnoses
+    return [_to_response(diagnosis) for diagnosis in diagnoses]
 
 
 @router.get("/admin/all", response_model=list[DiagnosisResponse])
@@ -330,54 +255,4 @@ def get_all_diagnoses_admin(
         limit=limit,
     )
 
-    # Enrich with disease and classifier information
-    enriched_diagnoses = []
-    for diagnosis in diagnoses:
-        diagnosis_dict = {
-            "id": diagnosis.id,
-            "user_id": diagnosis.user_id,
-            "disease_id": diagnosis.disease_id,
-            "classifier_id": diagnosis.classifier_id,
-            "modality": diagnosis.modality,
-            "name": diagnosis.name,
-            "age": diagnosis.age,
-            "sex": diagnosis.sex,
-            "input_file": diagnosis.input_file,
-            "input_data": diagnosis.input_data,
-            "prediction": diagnosis.prediction,
-            "confidence": diagnosis.confidence,
-            "probabilities": diagnosis.probabilities,
-            "status": diagnosis.status.value if diagnosis.status else None,
-            "error_message": diagnosis.error_message,
-            "processing_time": diagnosis.processing_time,
-            "created_at": diagnosis.created_at,
-            "started_at": diagnosis.started_at,
-            "completed_at": diagnosis.completed_at,
-            # Disease info
-            "disease_name": diagnosis.disease.name if diagnosis.disease else None,
-            "disease_description": (
-                diagnosis.disease.description if diagnosis.disease else None
-            ),
-            "disease_blog_link": (
-                diagnosis.disease.blog_link if diagnosis.disease else None
-            ),
-            # Classifier info
-            "classifier_name": (
-                diagnosis.classifier.name if diagnosis.classifier else None
-            ),
-            "classifier_title": (
-                diagnosis.classifier.name if diagnosis.classifier else None
-            ),
-            "classifier_description": (
-                diagnosis.classifier.description if diagnosis.classifier else None
-            ),
-            "classifier_blog_link": (
-                diagnosis.classifier.blog_link if diagnosis.classifier else None
-            ),
-            "classifier_paper_link": (
-                diagnosis.classifier.paper_link if diagnosis.classifier else None
-            ),
-        }
-        enriched_diagnoses.append(diagnosis_dict)
-
-    return enriched_diagnoses
+    return [_to_response(diagnosis) for diagnosis in diagnoses]

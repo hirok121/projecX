@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy import desc, and_
 from typing import List, Optional
 from datetime import datetime
@@ -15,8 +16,20 @@ class ChatService:
     def create_chat(
         db: Session, user_id: int, title: str, description: str = None
     ) -> Chat:
-        """Create a new chat session."""
+        """Create a new chat session, or reuse the user's chat that has no messages yet."""
         try:
+            empty = (
+                db.query(Chat)
+                .filter(Chat.user_id == user_id, Chat.is_archived == False, ~Chat.messages.any())
+                .order_by(desc(Chat.created_at))
+                .first()
+            )
+            if empty:
+                empty.last_message_at = datetime.utcnow()  # back to the top of the list
+                db.commit()
+                db.refresh(empty)
+                return empty
+
             chat = Chat(
                 user_id=user_id,
                 title=title,
@@ -94,7 +107,8 @@ class ChatService:
                     .all()
                 )
                 # Reverse to get chronological order
-                chat.messages = list(reversed(recent_messages))
+                # Not a normal assignment: that would delete the older messages as orphans.
+                set_committed_value(chat, "messages", list(reversed(recent_messages)))
 
             app_logger.info(
                 f"Retrieved chat {chat_id} with {len(chat.messages)} messages"
@@ -104,6 +118,22 @@ class ChatService:
         except Exception as e:
             app_logger.error(f"Error retrieving chat {chat_id}: {str(e)}")
             raise
+
+    @staticmethod
+    def get_history(db: Session, chat_id: int, limit: int = 20) -> List[dict]:
+        """The latest messages to give the model as context. Failed replies are left out."""
+        rows = (
+            db.query(Message)
+            .filter(Message.chat_id == chat_id)
+            .order_by(desc(Message.created_at), desc(Message.id))
+            .limit(limit)
+            .all()
+        )
+        return [
+            {"role": m.role, "content": m.content}
+            for m in reversed(rows)
+            if m.processing_status != "error" and not m.is_deleted
+        ]
 
     @staticmethod
     def add_message(
@@ -117,6 +147,8 @@ class ChatService:
         tokens_used: int = None,
         processing_time: float = None,
         is_internal: bool = False,
+        processing_status: str = "completed",
+        error_message: str = None,
     ) -> Message:
         """Add a message to a chat."""
         try:
@@ -130,6 +162,8 @@ class ChatService:
                 tokens_used=tokens_used,
                 processing_time=processing_time,
                 is_internal=is_internal,
+                processing_status=processing_status,
+                error_message=error_message,
                 processed_at=datetime.utcnow() if role == "assistant" else None,
             )
 

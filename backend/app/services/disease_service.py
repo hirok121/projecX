@@ -45,7 +45,6 @@ class DiseaseService:
             name=disease_data.name,
             description=disease_data.description,
             category=disease_data.category,
-            available_modalities=disease_data.available_modalities,
             blog_link=disease_data.blog_link,
         )
 
@@ -108,36 +107,21 @@ class DiseaseService:
         disease_id: int,
         disease_data: DiseaseUpdate,
     ) -> Disease:
-        """Update a disease."""
+        """Apply the fields that were sent. Null clears an optional field."""
         disease = DiseaseService.get_disease(db, disease_id)
+        changes = disease_data.model_dump(exclude_unset=True)
 
-        if disease_data.name is not None:
-            # Check if new name conflicts
+        if "name" in changes:
             existing = (
                 db.query(Disease)
-                .filter(Disease.name == disease_data.name, Disease.id != disease_id)
+                .filter(Disease.name == changes["name"], Disease.id != disease_id)
                 .first()
             )
             if existing:
-                raise HTTPException(
-                    status_code=400, detail="Disease name already exists"
-                )
-            disease.name = disease_data.name
+                raise HTTPException(status_code=400, detail="Disease name already exists")
 
-        if disease_data.description is not None:
-            disease.description = disease_data.description
-
-        if disease_data.category is not None:
-            disease.category = disease_data.category
-
-        if disease_data.available_modalities is not None:
-            disease.available_modalities = disease_data.available_modalities
-
-        if disease_data.blog_link is not None:
-            disease.blog_link = disease_data.blog_link
-
-        if disease_data.is_active is not None:
-            disease.is_active = disease_data.is_active
+        for field, value in changes.items():
+            setattr(disease, field, value)
 
         try:
             db.commit()
@@ -149,44 +133,6 @@ class DiseaseService:
             logger.error(f"❌ Failed to update disease: {str(e)}")
             raise HTTPException(
                 status_code=500, detail=f"Failed to update disease: {str(e)}"
-            )
-
-    @staticmethod
-    def toggle_disease_active(db: Session, disease_id: int) -> "Disease":
-        """
-        Toggle disease active status (activate/deactivate).
-
-        Args:
-            db: Database session
-            disease_id: ID of disease to toggle
-
-        Returns:
-            Disease: Updated disease with toggled is_active status
-
-        Raises:
-            HTTPException: If disease not found
-        """
-        disease = db.query(Disease).filter(Disease.id == disease_id).first()
-        if not disease:
-            raise HTTPException(status_code=404, detail="Disease not found")
-
-        try:
-            # Toggle is_active status
-            disease.is_active = not disease.is_active
-            db.commit()
-            db.refresh(disease)
-
-            status = "activated" if disease.is_active else "deactivated"
-            logger.info(
-                f"✅ {status.capitalize()} disease: {disease.name} (ID: {disease.id})"
-            )
-            return disease
-
-        except Exception as e:
-            db.rollback()
-            logger.error(f"❌ Failed to toggle disease status: {str(e)}")
-            raise HTTPException(
-                status_code=500, detail=f"Failed to toggle disease status: {str(e)}"
             )
 
     @staticmethod

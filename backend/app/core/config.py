@@ -36,13 +36,12 @@ class Settings(BaseSettings):
     superuser_email: str = ""
     superuser_key: str = ""
 
-    # AI Assistant settings
-    groq_api_key: Optional[str] = None
-    groq_model: str = "llama-3.3-70b-versatile"
-    groq_temperature: float = 0.7
-    llama_vision_model: str = (
-        "meta-llama/llama-4-maverick-17b-128e-instruct"  # For image processing
-    )
+    # AI Assistant settings (Google Gemini)
+    gemini_api_key: Optional[str] = None
+    # Tried in this order; a model can be overloaded or withdrawn.
+    gemini_model: str = "gemini-3.5-flash"
+    gemini_fallback_models: list = ["gemini-3.5-flash-lite", "gemini-flash-latest"]
+    ai_temperature: float = 0.7
     max_file_size: int = 10 * 1024 * 1024  # 10MB
     allowed_file_types: list = [
         "image/jpeg",
@@ -50,7 +49,7 @@ class Settings(BaseSettings):
         "image/webp",
         "application/pdf",
     ]
-    max_tokens: int = 4000
+    max_tokens: int = 8192  # includes the model's own reasoning
 
     # ML Models storage settings (Railway volume mounted at /app/backend/classifiers)
     # Root directory in Railway is /backend, so paths are relative to /app/backend
@@ -63,6 +62,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"  # a leftover or unrelated line in .env must not stop the server
 
 
 settings = Settings()
