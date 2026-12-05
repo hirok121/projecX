@@ -10,13 +10,14 @@ from app.models.classifier import Classifier, ModalityType
 from app.models.disease import Disease
 from app.schemas.classifier import ClassifierCreate, ClassifierUpdate
 from app.services.storage_service import StorageService
-from app.services.supabase_storage import SupabaseStorage
 from app.engines.validation import MODEL_META_FILE, read_model_meta, smoke_test, write_model_meta
 from app.engines.gentabengine import PIPELINE_FILE, CONFIG_FILE as TABULAR_CONFIG_FILE
 import json
 import logging
 import os
 import uuid
+
+from app.services import file_storage
 
 IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"]
 
@@ -425,16 +426,16 @@ class ClassifierService:
                 status_code=400,
                 detail=f"Invalid image type. Allowed: {', '.join(IMAGE_EXTENSIONS)}",
             )
+        previous = classifier.example_image_url
+        reference = file_storage.save(f"classifiers/{classifier.id}", filename, file_obj)
+        classifier.example_image_url = file_storage.url_for(reference)
         try:
-            classifier.example_image_url = SupabaseStorage.upload_file(
-                bucket="classifiers",
-                path=f"{classifier.id}/example_{uuid.uuid4().hex[:12]}{extension}",
-                file_obj=file_obj,
-            )
-        except Exception as e:
-            logger.error(f"❌ Failed to upload image: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Failed to upload image: {str(e)}")
-        db.commit()
+            db.commit()
+        except Exception:
+            db.rollback()
+            file_storage.delete(reference)
+            raise
+        file_storage.delete(previous)
         db.refresh(classifier)
         return classifier
 
@@ -474,8 +475,10 @@ class ClassifierService:
 
         try:
             # Database first: if that fails, the model files are still there and it still works.
+            example_image = classifier.example_image_url
             db.delete(classifier)
             db.commit()
+            file_storage.delete(example_image)
             try:
                 StorageService.delete_classifier_directory(
                     disease.storage_path, classifier.model_path

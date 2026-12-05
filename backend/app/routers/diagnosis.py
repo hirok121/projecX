@@ -12,16 +12,17 @@ from fastapi import (
     Form,
     Query,
 )
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import Optional
-import uuid
-import os
 
 from app.db.connection import get_db
 from app.routers.auth import get_current_user
 from app.models.user import User
 from app.services.diagnosis_service import DiagnosisService
-from app.services.supabase_storage import SupabaseStorage
+from app.services import file_storage
+from app.models.diagnosis import Diagnosis
+from app.routers.dependencies import is_admin
 from app.schemas.diagnosis import (
     DiagnosisCreate,
     DiagnosisResponse,
@@ -92,43 +93,13 @@ def create_diagnosis(
         },
     )
 
+    saved_file = None
     try:
-        # Handle file upload if provided
-        saved_file_url = None
+        # A scan is stored privately: only its owner and admins can read it back.
         if input_file:
-            # Validate file type for images
-            allowed_extensions = [
-                ".jpg",
-                ".jpeg",
-                ".png",
-                ".gif",
-                ".webp",
-                ".bmp",
-            ]  # DICOM (.dcm) is not supported by the image engine yet
-            file_ext = input_file.filename[input_file.filename.rfind(".") :].lower()
-            if file_ext not in allowed_extensions:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Invalid file type. Allowed: {', '.join(allowed_extensions)}",
-                )
-
-            try:
-                # Upload to Supabase storage in "diagnosis-inputs" bucket
-                # Path: diagnosis-inputs/user_{user_id}/diagnosis_{uuid}.{ext}
-                unique_filename = f"diagnosis_{uuid.uuid4().hex[:12]}{file_ext}"
-                storage_path = f"user_{current_user.id}/{unique_filename}"
-
-                saved_file_url = SupabaseStorage.upload_file(
-                    bucket="diagnosis",
-                    path=storage_path,
-                    file_obj=input_file.file,
-                )
-                logger.info(f"✅ Uploaded input file to Supabase: {saved_file_url}")
-            except Exception as e:
-                logger.error(f"❌ Failed to upload input file: {str(e)}")
-                raise HTTPException(
-                    status_code=500, detail=f"Failed to upload input file: {str(e)}"
-                )
+            saved_file = file_storage.save(
+                f"diagnosis/user_{current_user.id}", input_file.filename, input_file.file
+            )
 
         # Parse input_data if provided as JSON string
         parsed_input_data = None
@@ -149,7 +120,7 @@ def create_diagnosis(
             age=age,
             sex=sex,
             input_data=parsed_input_data,
-            input_file=saved_file_url,  # Store Supabase URL instead of file path
+            input_file=saved_file,
         )
 
         # Add background task to process diagnosis
@@ -165,13 +136,37 @@ def create_diagnosis(
             result_link=result_link,
         )
 
+    except HTTPException:
+        raise
     except ValueError as e:
+        file_storage.delete(saved_file)
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        file_storage.delete(saved_file)
         logger.error(f"Failed to create diagnosis: {str(e)}")
         raise HTTPException(
             status_code=500, detail=f"Failed to create diagnosis: {str(e)}"
         )
+
+
+@router.get("/{diagnosis_id}/image")
+def get_diagnosis_image(
+    diagnosis_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The scan uploaded with a diagnosis, for its owner or an admin."""
+    diagnosis = db.get(Diagnosis, diagnosis_id)
+    allowed = diagnosis and (diagnosis.user_id == current_user.id or is_admin(current_user))
+    path = file_storage.local_path(diagnosis.input_file) if allowed else None
+    if not path:
+        # The same answer for "not yours" and "no image", so nothing is revealed.
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(
+        path,
+        media_type=file_storage.MEDIA_TYPES[path.suffix],
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.get("/{diagnosis_id}", response_model=DiagnosisResponse)

@@ -16,6 +16,7 @@ from app.services.notification_service import NotificationService
 from app.services.email_service import EmailService
 from app.engines.model_cache import tabular_models, image_models
 from app.core.config import settings
+from app.services import file_storage
 
 logger = logging.getLogger(__name__)
 
@@ -252,53 +253,19 @@ class DiagnosisService:
         input_file: str,
     ) -> Dict[str, Any]:
         """
-        Process image data prediction (MRI, CT, X-ray, etc.).
+        Run an image model on a stored scan.
 
         Args:
-            disease_storage_path: Disease UUID storage path
-            classifier_model_path: Classifier UUID model path
-            classifier_name: Name of the classifier
-            input_file: Supabase URL or local path to uploaded image file
-
-        Returns:
-            Dict with prediction results
+            input_file: file_storage reference of the uploaded image
         """
         start_time = time.time()
-        temp_file_path = None
 
         try:
             if not input_file:
                 raise ValueError("No image file provided")
-
-            # Check if input_file is a Supabase URL (starts with http)
-            if input_file.startswith("http"):
-                # Download image from Supabase to temporary file
-                import requests
-                import tempfile
-                import os
-
-                response = requests.get(input_file)
-                if response.status_code != 200:
-                    raise RuntimeError(
-                        f"Failed to download image from Supabase: {response.status_code}"
-                    )
-
-                # Create temporary file with correct extension
-                file_ext = input_file.split(".")[-1].split("?")[
-                    0
-                ]  # Get extension from URL
-                temp_fd, temp_file_path = tempfile.mkstemp(suffix=f".{file_ext}")
-                os.close(temp_fd)
-
-                # Write downloaded content to temp file
-                with open(temp_file_path, "wb") as f:
-                    f.write(response.content)
-
-                logger.info(f"📥 Downloaded image from Supabase to: {temp_file_path}")
-                image_path = temp_file_path
-            else:
-                # Use local file path as-is
-                image_path = input_file
+            image_path = file_storage.local_path(input_file)
+            if not image_path:
+                raise FileNotFoundError("The uploaded image is no longer available. Please upload it again.")
 
             # Construct full path to model directory
             model_dir = (
@@ -309,7 +276,7 @@ class DiagnosisService:
 
             # Load model and predict
             predictor = image_models.get(str(model_dir), classifier_name)
-            result = predictor.predict(image_path)
+            result = predictor.predict(str(image_path))
 
             # Add timing information
             result["processing_time"] = time.time() - start_time
@@ -325,16 +292,6 @@ class DiagnosisService:
                 "error": str(e),
                 "processing_time": time.time() - start_time,
             }
-        finally:
-            # Clean up temporary file if it was created
-            if temp_file_path and os.path.exists(temp_file_path):
-                try:
-                    os.remove(temp_file_path)
-                    logger.info(f"🗑️ Cleaned up temporary file: {temp_file_path}")
-                except Exception as e:
-                    logger.warning(
-                        f"Failed to remove temporary file {temp_file_path}: {e}"
-                    )
 
     @staticmethod
     def _send_completion_notifications(db: Session, diagnosis: Diagnosis):

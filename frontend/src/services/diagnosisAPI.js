@@ -35,6 +35,12 @@ export const diagnosisAPI = {
     }
   },
 
+  // The scan uploaded with a diagnosis (private: needs the signed-in user's token)
+  getImage: async (diagnosisId) => {
+    const response = await api.get(`/diagnosis/${diagnosisId}/image`, { responseType: "blob" });
+    return response.data;
+  },
+
   //Get all diagnoses for a user
   getUserDiagnoses: async (params = {}) => {
     try {

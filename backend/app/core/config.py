@@ -55,10 +55,9 @@ class Settings(BaseSettings):
     # Root directory in Railway is /backend, so paths are relative to /app/backend
     ml_models_path: str = "classifiers"  # Will be /app/backend/classifiers in Railway
 
-    # Supabase storage
-    supabase_url: Optional[str] = None
-    supabase_service_role_key: Optional[str] = None
-    supabase_public_bucket: str = "blogs"
+    # Uploaded images are stored in <ml_models_path>/uploads. Uploads are refused when the
+    # volume has less free space than this, which keeps room for models.
+    uploads_min_free_mb: int = 100
 
     class Config:
         env_file = ".env"

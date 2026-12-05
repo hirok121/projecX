@@ -31,6 +31,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import NavBar from "../../components/layout/NavBar";
 import logger from "../../utils/logger";
+import { imageUrl } from "../../utils/imageUrl";
 
 function BlogView({ blogData, isPreview = false }) {
   const { slug } = useParams();
@@ -172,7 +173,7 @@ function BlogView({ blogData, isPreview = false }) {
         {blog.image_url && (
           <Box
             component="img"
-            src={blog.image_url}
+            src={imageUrl(blog.image_url)}
             alt={blog.title}
             sx={{
               width: "100%",

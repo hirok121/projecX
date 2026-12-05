@@ -28,7 +28,8 @@ Live site: https://deepmed.up.railway.app
 | Tabular models | scikit-learn pipelines |
 | Image models | TensorFlow / Keras |
 | AI assistant | Google Gemini API |
-| Files and email | Supabase Storage, Brevo |
+| Uploaded files | the backend's own storage volume |
+| Email | Brevo |
 | Hosting | Railway |
 
 ```
@@ -90,10 +91,10 @@ Backend settings live in `backend/.env`. Never commit that file.
 | `FRONTEND_URL` | links in emails, CORS | `http://localhost:5173` |
 | `SUPERUSER_EMAIL` | your admin account | `you@example.com` |
 | `GEMINI_API_KEY` | the AI assistant | from [Google AI Studio](https://aistudio.google.com/apikey) |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | image diagnosis, example images, blog images | from your Supabase project |
 | `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME` | verification and password-reset emails | from Brevo |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google sign-in | redirect: `http://localhost:5173/auth/google/callback` |
-| `ML_MODELS_PATH` | where uploaded models are stored | `classifiers` (default) |
+| `ML_MODELS_PATH` | where uploaded models and images are stored | `classifiers` (default) |
+| `UPLOADS_MIN_FREE_MB` | image uploads stop below this much free space | `100` (default) |
 
 The frontend reads `frontend/.env`. The two that matter are `VITE_API_BASE_URL` (the
 backend address) and `VITE_FRONTEND_URL`.
@@ -127,8 +128,9 @@ The live site runs as three Railway services:
 | PostgreSQL | Railway template | |
 
 - Both app services deploy automatically when `master` changes.
-- Mount a volume on the backend at `/app/classifiers`, or uploaded models are lost on every
-  deploy.
+- Mount a volume on the backend at `/app/classifiers`, or uploaded models and images are lost
+  on every deploy. Images go in its `uploads/` folder. Blog and example images are public;
+  patient scans can only be opened by their owner and admins.
 - Set the backend variables above in Railway, and set `VITE_API_BASE_URL` on the frontend to
   the backend's public address.
 - There is no migration tool. New tables are created on start, but a new column on an

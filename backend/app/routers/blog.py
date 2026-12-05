@@ -18,9 +18,8 @@ from app.routers.auth import get_current_user
 from app.routers.dependencies import get_optional_user, is_admin
 from app.models.user import User
 from app.core.logging import app_logger
-from app.services.supabase_storage import SupabaseStorage
+from app.services import file_storage
 from app.core.config import settings
-import uuid
 
 router = APIRouter(prefix="/blogs", tags=["blogs"])
 
@@ -165,10 +164,7 @@ def create_blog(
 
         image_url = None
         if image:
-            # build path: <slug>/<uuid>_<filename>
-            filename = f"{uuid.uuid4().hex}_{image.filename}"
-            path = f"{slug}/{filename}"
-            image_url = SupabaseStorage.upload_file("blogs", path, image.file)
+            image_url = file_storage.url_for(file_storage.save(f"blogs/{slug}", image.filename, image.file))
 
         payload = BlogCreate(
             title=title,
@@ -237,14 +233,16 @@ def update_blog(
 
         # Upload new image if provided
         image_url = None
+        previous_image = getattr(blog, "image_url")
         if image:
-            filename = f"{uuid.uuid4().hex}_{image.filename}"
             current_slug = slug if slug else getattr(blog, "slug")
-            path = f"{current_slug}/{filename}"
-            image_url = SupabaseStorage.upload_file("blogs", path, image.file)
+            image_url = file_storage.url_for(
+                file_storage.save(f"blogs/{current_slug}", image.filename, image.file)
+            )
 
         # Build update payload
-        payload = BlogUpdate(
+        # Only what was sent: an unsent field must not overwrite the saved one with nothing.
+        changes = dict(
             title=title,
             slug=slug,
             content=content,
@@ -253,8 +251,11 @@ def update_blog(
             published=published,
             image_url=image_url,
         )
+        payload = BlogUpdate(**{k: v for k, v in changes.items() if v is not None})
 
         updated_blog = BlogService.update(db, blog, payload)
+        if image_url:
+            file_storage.delete(previous_image)
         app_logger.info(f"Blog {blog_id} updated by user {current_user_id}")
         return updated_blog
     except HTTPException:
@@ -288,7 +289,9 @@ def delete_blog(
                 status_code=403, detail="Not authorized to delete this blog"
             )
 
+        image_url = getattr(blog, "image_url")
         BlogService.delete(db, blog)
+        file_storage.delete(image_url)
         app_logger.info(f"Blog {blog_id} deleted by user {current_user_id}")
         return None
     except HTTPException:
