@@ -42,8 +42,6 @@ def _installed_versions(libs) -> Dict[str, str]:
 
 
 def _imputer_of(estimator: Any) -> Optional[Any]:
-    if hasattr(estimator, "imputer"):  # legacy chain
-        return estimator.imputer
     for _, step in getattr(estimator, "steps", []):
         if hasattr(step, "statistics_"):
             return step

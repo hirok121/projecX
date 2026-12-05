@@ -9,7 +9,7 @@ import pytest
 from sklearn.exceptions import InconsistentVersionWarning
 
 from app.engines.validation import smoke_test, write_model_meta, MODEL_META_FILE
-from model_fixtures import FEATURES, write_keras_image_model, write_legacy, write_pipeline
+from model_fixtures import FEATURES, write_keras_image_model, write_old_format, write_pipeline
 
 
 def _make_warned_list(items):
@@ -33,12 +33,11 @@ class ListThatWarnsOnLoad(list):
 # ---------- tabular ----------
 
 
-def test_working_legacy_model_passes(tmp_path):
-    result = smoke_test(write_legacy(tmp_path / "m"), "tabular")
+def test_old_format_model_fails_with_what_to_do(tmp_path):
+    result = smoke_test(write_old_format(tmp_path / "m"), "tabular")
 
-    assert result["ok"] is True
-    assert result["error"] == ""
-    assert result["prediction"] in {"neg", "pos"}
+    assert result["ok"] is False
+    assert "pipeline.pkl" in result["error"]
 
 
 def test_working_pipeline_model_passes(tmp_path):
@@ -46,8 +45,9 @@ def test_working_pipeline_model_passes(tmp_path):
 
 
 def test_feature_mismatch_fails_with_reason(tmp_path):
-    d = write_legacy(tmp_path / "m")
-    joblib.dump(FEATURES + ["f4"], os.path.join(d, "features.pkl"))  # like the diabetes model
+    d = write_pipeline(tmp_path / "m")
+    with open(os.path.join(d, "config.json"), "w") as f:  # one more input than the model knows
+        json.dump({"features": FEATURES + ["f4"]}, f)
 
     result = smoke_test(d, "tabular")
 
@@ -56,13 +56,13 @@ def test_feature_mismatch_fails_with_reason(tmp_path):
 
 
 def test_missing_files_fail_instead_of_raising(tmp_path):
-    d = write_legacy(tmp_path / "m")
-    os.remove(os.path.join(d, "imputer.pkl"))
+    d = write_pipeline(tmp_path / "m")
+    os.remove(os.path.join(d, "config.json"))
 
     result = smoke_test(d, "tabular")
 
     assert result["ok"] is False
-    assert "imputer.pkl" in result["error"]
+    assert "config.json" in result["error"]
 
 
 def test_expected_class_from_config_is_checked(tmp_path):
@@ -82,8 +82,11 @@ def test_expected_class_from_config_is_checked(tmp_path):
 
 
 def test_version_mismatch_warnings_are_reported(tmp_path):
-    d = write_legacy(tmp_path / "m")
-    joblib.dump(ListThatWarnsOnLoad(FEATURES), os.path.join(d, "features.pkl"))
+    d = write_pipeline(tmp_path / "m")
+    path = os.path.join(d, "pipeline.pkl")
+    pipeline = joblib.load(path)
+    pipeline.saved_with_ = ListThatWarnsOnLoad(FEATURES)
+    joblib.dump(pipeline, path)
 
     result = smoke_test(d, "tabular")
 
@@ -92,14 +95,14 @@ def test_version_mismatch_warnings_are_reported(tmp_path):
 
 
 def test_installed_library_versions_are_recorded(tmp_path):
-    result = smoke_test(write_legacy(tmp_path / "m"), "tabular")
+    result = smoke_test(write_pipeline(tmp_path / "m"), "tabular")
 
     assert "scikit-learn" in result["versions"]
     assert "numpy" in result["versions"]
 
 
 def test_meta_file_is_written_next_to_model(tmp_path):
-    d = write_legacy(tmp_path / "m")
+    d = write_pipeline(tmp_path / "m")
     result = smoke_test(d, "tabular")
 
     write_model_meta(d, result)

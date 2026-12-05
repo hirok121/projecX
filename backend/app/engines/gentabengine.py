@@ -1,21 +1,16 @@
 """
 gentabengine -> General Tabular Engine
 
-Runs any scikit-learn-compatible tabular classifier from a directory in one of two formats.
+Runs a scikit-learn-compatible tabular classifier from a directory holding:
 
-1. Pipeline format (preferred, one model file):
-   - pipeline.pkl: a fitted sklearn Pipeline (e.g. imputer -> scaler -> model), saved with joblib.
-     It is fed a DataFrame with the columns listed in "features".
-   - config.json: {"features": [...],
-                   "class_names": {"<label>": "<display name>"}  or  [names in model.classes_ order],
-                   "smoke_test": {"input": {...}, "expected_class": "..."}}   (optional)
-   class_names may be omitted when the labels are already readable strings.
-
-2. Legacy format (5 files): features.pkl, imputer.pkl, scaler.pkl, model.pkl, class.pkl.
-   Applied as imputer -> scaler -> model. convert_legacy_to_pipeline() turns it into format 1.
+- pipeline.pkl: a fitted sklearn Pipeline (e.g. imputer -> scaler -> model), saved with joblib.
+  It is fed a DataFrame with the columns listed in "features".
+- config.json: {"features": [...],
+                "class_names": {"<label>": "<display name>"}  or  [names in model.classes_ order],
+                "smoke_test": {"input": {...}, "expected_class": "..."}}   (optional)
+  class_names may be omitted when the labels are already readable strings.
 """
 
-import copy
 import json
 import os
 from typing import Any, Dict, List, Optional, Union
@@ -26,30 +21,8 @@ import pandas as pd
 
 PIPELINE_FILE = "pipeline.pkl"
 CONFIG_FILE = "config.json"
-LEGACY_FILES = ["features.pkl", "imputer.pkl", "scaler.pkl", "model.pkl", "class.pkl"]
 
 ClassNames = Union[Dict[Any, str], List[str], None]
-
-
-class _LegacyChain:
-    """imputer -> scaler -> model, exactly as the original engine applied them."""
-
-    def __init__(self, features, imputer, scaler, model):
-        self.features = features
-        self.imputer = imputer
-        self.scaler = scaler
-        self.model = model
-        self.classes_ = model.classes_
-
-    def _transform(self, df: pd.DataFrame) -> pd.DataFrame:
-        imputed = pd.DataFrame(self.imputer.transform(df), columns=self.features)
-        return pd.DataFrame(self.scaler.transform(imputed), columns=self.features)
-
-    def predict(self, df):
-        return self.model.predict(self._transform(df))
-
-    def predict_proba(self, df):
-        return self.model.predict_proba(self._transform(df))
 
 
 class GeneralPredictor:
@@ -131,92 +104,16 @@ class GeneralPredictor:
             }
 
 
-def _as_list(features) -> List[str]:
-    return features.tolist() if hasattr(features, "tolist") else list(features)
-
-
-def _load_legacy_parts(model_dir: str):
-    def load(name):
-        return joblib.load(os.path.join(model_dir, name))
-
-    features = _as_list(load("features.pkl"))
-    chain = _LegacyChain(features, load("imputer.pkl"), load("scaler.pkl"), load("model.pkl"))
-    return features, chain, load("class.pkl")
-
-
 def load_model(model_dir: str, model_name: str = "Model") -> GeneralPredictor:
-    """Load a model directory. Uses pipeline.pkl when present, else the legacy 5 files."""
-    if os.path.exists(os.path.join(model_dir, PIPELINE_FILE)):
-        with open(os.path.join(model_dir, CONFIG_FILE)) as f:
-            config = json.load(f)
-        if "features" not in config:
-            raise ValueError("config.json must list 'features'")
-        pipeline = joblib.load(os.path.join(model_dir, PIPELINE_FILE))
-        return GeneralPredictor(
-            config["features"], pipeline, config.get("class_names"), model_name, config
+    """Load a model directory: pipeline.pkl and config.json."""
+    pipeline_path = os.path.join(model_dir, PIPELINE_FILE)
+    if not os.path.exists(pipeline_path):
+        raise FileNotFoundError(
+            f"No {PIPELINE_FILE} found. Upload this model again as a fitted sklearn pipeline with {CONFIG_FILE}."
         )
-
-    try:
-        features, chain, class_mapping = _load_legacy_parts(model_dir)
-    except Exception as e:
-        raise Exception(f"Error loading model files: {str(e)}")
-    return GeneralPredictor(features, chain, class_mapping, model_name)
-
-
-def convert_legacy_to_pipeline(model_dir: str) -> str:
-    """Write pipeline.pkl + config.json from the legacy 5 files in model_dir.
-
-    The new pipeline must give the same probabilities as the legacy files on probe
-    inputs (training means, scaled copies, and rows with missing values), otherwise
-    nothing is written and ValueError is raised.
-    """
-    from sklearn.pipeline import Pipeline
-
-    features, chain, class_mapping = _load_legacy_parts(model_dir)
-    probes = _probe_inputs(features, chain.imputer)
-
-    try:
-        expected = chain.predict_proba(probes)
-    except Exception as e:
-        raise ValueError(f"Legacy model files do not work together: {e}") from e
-
-    last_error = None
-    for output in ("pandas", "default"):
-        # Fresh copies each attempt: set_output() changes the step objects in place.
-        imputer, scaler, model = copy.deepcopy((chain.imputer, chain.scaler, chain.model))
-        if output == "pandas":
-            # Imputers fit on numpy arrays have no column names; the legacy engine already
-            # assumes features.pkl order, so name them that way to keep names flowing.
-            if not hasattr(imputer, "feature_names_in_") and getattr(
-                imputer, "n_features_in_", None
-            ) == len(features):
-                imputer.feature_names_in_ = np.asarray(features, dtype=object)
-        pipeline = Pipeline([("imputer", imputer), ("scaler", scaler), ("model", model)])
-        if output == "pandas":
-            pipeline.set_output(transform="pandas")
-        try:
-            got = pipeline.predict_proba(probes)
-        except Exception as e:
-            last_error = e
-            continue
-        if np.allclose(got, expected, atol=1e-9):
-            joblib.dump(pipeline, os.path.join(model_dir, PIPELINE_FILE))
-            config = {
-                "features": features,
-                "class_names": {str(k): str(v) for k, v in dict(class_mapping).items()},
-            }
-            with open(os.path.join(model_dir, CONFIG_FILE), "w") as f:
-                json.dump(config, f, indent=2)
-            return os.path.join(model_dir, PIPELINE_FILE)
-        last_error = ValueError("pipeline probabilities differ from legacy files")
-
-    raise ValueError(f"Could not build an equivalent pipeline: {last_error}")
-
-
-def _probe_inputs(features: List[str], imputer: Any) -> pd.DataFrame:
-    base = np.asarray(getattr(imputer, "statistics_", np.zeros(len(features))), float)
-    rows = [base * s for s in (1.0, 0.5, 1.5, 0.8, 1.2)]
-    with_gaps = base.copy()
-    with_gaps[::2] = np.nan
-    rows.append(with_gaps)
-    return pd.DataFrame(rows, columns=features)
+    with open(os.path.join(model_dir, CONFIG_FILE)) as f:
+        config = json.load(f)
+    if "features" not in config:
+        raise ValueError(f"{CONFIG_FILE} must list 'features'")
+    pipeline = joblib.load(pipeline_path)
+    return GeneralPredictor(config["features"], pipeline, config.get("class_names"), model_name, config)

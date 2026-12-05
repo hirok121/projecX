@@ -24,20 +24,12 @@ def make_data(labels=(0, 1)):
     return X, y
 
 
-def write_legacy(d, labels=(0, 1), class_map=None):
-    """Write the 5-file format the way the researchers' notebooks do (DataFrames in, names kept)."""
+def write_old_format(d):
+    """The retired five-file layout. Only the names matter: it is no longer read."""
     os.makedirs(d, exist_ok=True)
-    X, y = make_data(labels)
-    imputer = SimpleImputer().fit(X)
-    X_imp = pd.DataFrame(imputer.transform(X), columns=FEATURES)
-    scaler = StandardScaler().fit(X_imp)
-    X_sc = pd.DataFrame(scaler.transform(X_imp), columns=FEATURES)
-    model = LogisticRegression().fit(X_sc, y)
-    joblib.dump(FEATURES, os.path.join(d, "features.pkl"))
-    joblib.dump(imputer, os.path.join(d, "imputer.pkl"))
-    joblib.dump(scaler, os.path.join(d, "scaler.pkl"))
-    joblib.dump(model, os.path.join(d, "model.pkl"))
-    joblib.dump(class_map or {labels[0]: "neg", labels[1]: "pos"}, os.path.join(d, "class.pkl"))
+    for name in ("features.pkl", "imputer.pkl", "scaler.pkl", "model.pkl", "class.pkl"):
+        with open(os.path.join(d, name), "wb") as f:
+            f.write(b"old")
     return str(d)
 
 

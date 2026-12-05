@@ -16,7 +16,7 @@ from app.models.disease import Disease
 from app.services.classifier_service import ClassifierService
 from app.services.storage_service import StorageService
 from app.engines.validation import MODEL_META_FILE
-from model_fixtures import FEATURES, write_keras_image_model, write_legacy, write_pipeline
+from model_fixtures import FEATURES, write_keras_image_model, write_old_format, write_pipeline
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def _model_dir(clf):
     return StorageService.get_classifier_directory(clf.disease.storage_path, clf.model_path)
 
 
-# ---------- legacy 5-file upload is gone (legacy models on disk still load) ----------
+# ---------- the five-file upload is gone ----------
 
 
 def test_legacy_upload_routes_are_removed():
@@ -114,9 +114,9 @@ def test_broken_pipeline_upload_is_rejected_and_stays_inactive(db, tmp_path):
     assert clf.is_active is False
 
 
-def test_pipeline_upload_replaces_old_legacy_files(db, tmp_path):
+def test_pipeline_upload_leaves_only_the_new_files(db, tmp_path):
     clf = _classifier(db)
-    write_legacy(_model_dir(clf))  # an existing model uploaded before this change
+    write_old_format(_model_dir(clf))  # an existing model uploaded before this change
     src = write_pipeline(tmp_path / "src")
 
     ClassifierService.upload_pipeline_files(
@@ -126,8 +126,7 @@ def test_pipeline_upload_replaces_old_legacy_files(db, tmp_path):
         config_file=_upload(os.path.join(src, "config.json")),
     )
 
-    assert not (_model_dir(clf) / "model.pkl").exists()
-    assert (_model_dir(clf) / "pipeline.pkl").exists()
+    assert sorted(p.name for p in _model_dir(clf).iterdir()) == ["config.json", MODEL_META_FILE, "pipeline.pkl"]
 
 
 def test_pipeline_config_without_features_is_rejected(db, tmp_path):

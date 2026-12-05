@@ -12,14 +12,12 @@ from app.schemas.classifier import ClassifierCreate, ClassifierUpdate
 from app.services.storage_service import StorageService
 from app.services.supabase_storage import SupabaseStorage
 from app.engines.validation import MODEL_META_FILE, read_model_meta, smoke_test, write_model_meta
-from app.engines.gentabengine import PIPELINE_FILE, CONFIG_FILE as TABULAR_CONFIG_FILE, LEGACY_FILES
-from app.engines.genimgengine import FRAMEWORK_EXTENSIONS
+from app.engines.gentabengine import PIPELINE_FILE, CONFIG_FILE as TABULAR_CONFIG_FILE
 import json
 import logging
 import os
 import uuid
 
-LEGACY_TABULAR_FILES = LEGACY_FILES
 IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"]
 
 logger = logging.getLogger(__name__)
@@ -143,7 +141,7 @@ class ClassifierService:
         """
         Upload a tabular model as one fitted sklearn Pipeline (pipeline.pkl)
         plus config.json ({"features": [...], "class_names": ..., "smoke_test": ...}).
-        Replaces any legacy 5-file upload. Activated only if the smoke test passes.
+        Replaces the previous model files. Activated only if the smoke test passes.
         """
         classifier = db.query(Classifier).filter(Classifier.id == classifier_id).first()
         if not classifier:
@@ -172,9 +170,7 @@ class ClassifierService:
             )
 
         try:
-            ClassifierService._remove_model_files(
-                disease, classifier, LEGACY_TABULAR_FILES + [PIPELINE_FILE, MODEL_META_FILE]
-            )
+            ClassifierService._clear_model_files(disease, classifier)
             saved_paths = StorageService.save_model_files(
                 disease.storage_path,
                 classifier.model_path,
@@ -197,14 +193,15 @@ class ClassifierService:
         }
 
     @staticmethod
-    def _remove_model_files(disease: Disease, classifier: Classifier, filenames: List[str]):
+    def _clear_model_files(disease: Disease, classifier: Classifier):
+        """Remove the previous upload, so a model folder only ever holds one model."""
         model_dir = StorageService.get_classifier_directory(
             disease.storage_path, classifier.model_path
         )
-        for name in filenames:
-            path = model_dir / name
-            if path.is_file():
-                path.unlink()
+        if model_dir.is_dir():
+            for path in model_dir.iterdir():
+                if path.is_file():
+                    path.unlink()
 
     @staticmethod
     def _smoke_test_and_activate(
@@ -388,11 +385,7 @@ class ClassifierService:
             )
 
         try:
-            # Remove any previous model file (possibly another framework's extension)
-            old_files = [
-                f"model{ext}" for exts in FRAMEWORK_EXTENSIONS.values() for ext in exts
-            ]
-            ClassifierService._remove_model_files(disease, classifier, old_files + [MODEL_META_FILE])
+            ClassifierService._clear_model_files(disease, classifier)
 
             # Save both model file and config.json
             files = {

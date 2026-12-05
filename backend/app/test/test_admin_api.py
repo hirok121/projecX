@@ -16,7 +16,7 @@ from app.models.user import User
 from app.routers import classifier, disease
 from app.routers.auth import get_current_user
 from app.services.storage_service import StorageService
-from model_fixtures import FEATURES, write_legacy, write_pipeline
+from model_fixtures import FEATURES, write_old_format, write_pipeline
 
 
 @pytest.fixture
@@ -178,16 +178,28 @@ def test_upload_switches_on_a_working_model_and_it_can_be_toggled(api, storage):
     assert api.patch(url, json={"is_active": True}).json()["is_active"] is True
 
 
-def test_older_model_on_disk_is_tested_when_switched_on(api):
+def test_untested_model_on_disk_is_tested_when_switched_on(api, storage):
     model = _classifier(api)
     with api.Session() as db:
         row = db.get(Classifier, model["id"])
-        write_legacy(StorageService.get_classifier_directory(row.disease.storage_path, row.model_path))
+        write_pipeline(StorageService.get_classifier_directory(row.disease.storage_path, row.model_path))
 
     response = api.patch(f"/classifiers/{model['id']}", json={"is_active": True})
 
     assert response.status_code == 200, response.text
     assert response.json()["is_active"] is True
+
+
+def test_old_format_model_cannot_be_switched_on(api):
+    model = _classifier(api)
+    with api.Session() as db:
+        row = db.get(Classifier, model["id"])
+        write_old_format(StorageService.get_classifier_directory(row.disease.storage_path, row.model_path))
+
+    response = api.patch(f"/classifiers/{model['id']}", json={"is_active": True})
+
+    assert response.status_code == 400
+    assert "pipeline.pkl" in response.json()["detail"]
 
 
 def test_upload_rejects_the_wrong_file_type_for_a_tabular_model(api, storage):
