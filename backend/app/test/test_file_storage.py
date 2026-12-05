@@ -117,7 +117,8 @@ def test_only_the_owner_and_admins_can_read_a_scan(app_client, viewer, status):
         assert response.content == PNG
         assert response.headers["content-type"] == "image/png"
         assert response.headers["x-content-type-options"] == "nosniff"
-        assert "private" in response.headers["cache-control"]
+        # not kept by the browser: on a shared computer it could be reopened after signing out
+        assert response.headers["cache-control"] == "private, no-store"
 
 
 def test_a_visitor_cannot_read_a_scan(app_client):

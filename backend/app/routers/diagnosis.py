@@ -165,7 +165,8 @@ def get_diagnosis_image(
     return FileResponse(
         path,
         media_type=file_storage.MEDIA_TYPES[path.suffix],
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
+        # no-store: on a shared computer a kept copy could be reopened after signing out.
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
     )
 
 
