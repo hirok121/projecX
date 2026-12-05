@@ -2,7 +2,7 @@ import { useRef } from "react";
 import PropTypes from "prop-types";
 import { Box, InputBase, Typography } from "@mui/material";
 import { colors, radius, type, tabularNums } from "../../theme/tokens";
-import { flagValue } from "../../utils/resultFormat";
+import { displayUnit, flagValue } from "../../utils/resultFormat";
 import RangeGauge from "./RangeGauge";
 
 /**
@@ -52,6 +52,7 @@ function ClinicalDataSection({ requiredFeatures, featureMetadata, inputData, han
         const meta = featureMetadata[feature] || {};
         const value = inputData[feature] ?? "";
         const flag = flagValue(value, meta.range);
+        const unit = displayUnit(meta.unit);
         const id = `field-${feature.replace(/\W+/g, "-")}`;
         const noteId = `${id}-note`;
 
@@ -96,7 +97,10 @@ function ClinicalDataSection({ requiredFeatures, featureMetadata, inputData, han
             {/* Value input with unit */}
             <Box role="cell" sx={{ gridArea: "value" }}>
               <Box
+                // the whole box, unit included, puts the cursor in the field
+                onClick={() => inputs.current[index]?.focus()}
                 sx={{
+                  cursor: "text",
                   display: "flex",
                   alignItems: "center",
                   height: 44,
@@ -133,6 +137,9 @@ function ClinicalDataSection({ requiredFeatures, featureMetadata, inputData, han
                     style: { textAlign: "right", fontWeight: 700, ...tabularNums },
                   }}
                   sx={{
+                    // the number always keeps room to be typed and read, however long the unit
+                    flex: "1 0 5rem",
+                    minWidth: 0,
                     color: colors.ink,
                     // no spinner arrows: lab values are typed, not stepped
                     "& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button": {
@@ -142,9 +149,9 @@ function ClinicalDataSection({ requiredFeatures, featureMetadata, inputData, han
                     "& input[type=number]": { MozAppearance: "textfield" },
                   }}
                 />
-                {meta.unit && (
-                  <Box component="span" sx={{ color: colors.muted, fontSize: type.sm, whiteSpace: "nowrap" }}>
-                    {meta.unit}
+                {unit && (
+                  <Box component="span" title={unit} sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: colors.muted, fontSize: type.sm }}>
+                    {unit}
                   </Box>
                 )}
               </Box>

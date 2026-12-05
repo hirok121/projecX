@@ -117,3 +117,9 @@ export function isValidAge(age) {
   const n = Number(age);
   return age !== "" && Number.isInteger(n) && n >= 0 && n <= 120;
 }
+
+/** The unit to print beside a value. Words that only say there is none are left out. */
+export function displayUnit(unit) {
+  const text = String(unit ?? "").trim();
+  return /^(dimensionless|unit-?less|none|no unit|n\/?a|-|–|—)?$/i.test(text) ? "" : text;
+}

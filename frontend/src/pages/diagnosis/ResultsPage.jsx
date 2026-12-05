@@ -14,6 +14,7 @@ import logger from "../../utils/logger";
 import { colors, radius, type, tabularNums } from "../../theme/tokens";
 import {
   formatProbability,
+  displayUnit,
   formatDateTime,
   flagValue,
   isReassuringClass,
@@ -463,7 +464,7 @@ function ValuesTable({ diagnosis, classifier }) {
         <tbody>
           {features.map((f) => {
             const value = input[f];
-            const unit = meta[f]?.unit;
+            const unit = displayUnit(meta[f]?.unit);
             const range = meta[f]?.range;
             const flag = flagValue(value, range);
             const given = !(value === undefined || value === null || value === "");
