@@ -24,3 +24,15 @@ export function reportedMetrics(model) {
     })
   );
 }
+
+const CARD_FIGURES = {
+  lab: ["Accuracy", "Precision", "Recall", "F1 score"],
+  image: ["Accuracy", "Sensitivity", "Specificity", "AUC-ROC"],
+};
+
+/** Up to four figures for a model card, which has room for one line of them. */
+export function cardMetrics(model) {
+  const preferred = CARD_FIGURES[modalityKey(model.modality) === "tabular" ? "lab" : "image"];
+  const rank = ({ label }) => (preferred.includes(label) ? preferred.indexOf(label) : preferred.length);
+  return reportedMetrics(model).sort((a, b) => rank(a) - rank(b)).slice(0, 4);
+}
