@@ -1,0 +1,5 @@
+# built models, sample images and data stay on your computer
+output/
+data/
+__pycache__/
+.venv/
