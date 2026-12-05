@@ -13,12 +13,8 @@ import FloatingAIButton from "./components/aiassistant/FloatingAIButton";
 // add constants for API and AUTH configuration
 import { FEATURES } from "./config/constants";
 
-// Loading fallback component
-const LoadingFallback = () => (
-  <div className="flex items-center justify-center min-h-screen">
-    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-  </div>
-);
+import PageLoading from "./components/common/PageLoading";
+import ServerWakeNotice from "./components/common/ServerWakeNotice";
 
 function ToDiseaseModels() {
   const { diseaseId } = useParams();
@@ -37,12 +33,13 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<LoadingFallback />}>
+        <Suspense fallback={<PageLoading />}>
           {/* Global AuthDebugPanel for development */}
           {FEATURES.ENABLE_DEBUG_CONSOLE && <AuthDebugPanel />}
 
           {/* Floating AI Assistant Button */}
           <FloatingAIButton />
+          <ServerWakeNotice />
 
           <Routes>
             {/* Main application routes */}

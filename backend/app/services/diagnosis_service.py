@@ -2,7 +2,7 @@
 Diagnosis Service - Business logic for diagnosis requests with async processing
 """
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from typing import Dict, Any, Optional
 from datetime import datetime
 from pathlib import Path
@@ -93,6 +93,20 @@ class DiagnosisService:
         )
 
         return diagnosis
+
+    @staticmethod
+    def run_in_background(diagnosis_id: int):
+        """Process a diagnosis after the response is sent, in its own database session.
+
+        The request's session must not be reused here: it belongs to the request.
+        """
+        from app.db.connection import SessionLocal
+
+        db = SessionLocal()
+        try:
+            DiagnosisService.process_diagnosis(db, diagnosis_id)
+        finally:
+            db.close()
 
     @staticmethod
     def process_diagnosis(db: Session, diagnosis_id: int):
@@ -420,7 +434,11 @@ class DiagnosisService:
         limit: int = 100,
     ):
         """Get diagnoses for a user."""
-        query = db.query(Diagnosis).filter(Diagnosis.user_id == user_id)
+        query = (
+            db.query(Diagnosis)
+            .options(joinedload(Diagnosis.disease), joinedload(Diagnosis.classifier))
+            .filter(Diagnosis.user_id == user_id)
+        )
 
         if disease_id is not None:
             query = query.filter(Diagnosis.disease_id == disease_id)
@@ -440,7 +458,9 @@ class DiagnosisService:
         limit: int = 100,
     ):
         """Get all diagnoses (admin only)."""
-        query = db.query(Diagnosis)
+        query = db.query(Diagnosis).options(
+            joinedload(Diagnosis.disease), joinedload(Diagnosis.classifier)
+        )
 
         if disease_id is not None:
             query = query.filter(Diagnosis.disease_id == disease_id)

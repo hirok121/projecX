@@ -1,4 +1,8 @@
+import logging
+import time
+
 from sqlalchemy import create_engine
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
@@ -32,5 +36,15 @@ def init_db():
     from app.models import classifier  # noqa: F401
     from app.models import blog  # noqa: F401
 
-    # Create all tables
-    Base.metadata.create_all(bind=engine)
+    # On Railway's free plan the database sleeps; the first connection wakes it, so retry.
+    for attempt in range(1, 31):
+        try:
+            Base.metadata.create_all(bind=engine)
+            return
+        except OperationalError as e:
+            if attempt == 30:
+                raise
+            logging.getLogger(__name__).warning(
+                f"Database not ready (attempt {attempt}), retrying: {str(e).splitlines()[0]}"
+            )
+            time.sleep(2)

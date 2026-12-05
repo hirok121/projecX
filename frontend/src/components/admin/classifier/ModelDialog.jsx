@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent,
@@ -267,10 +267,12 @@ function Section({ title, note, last, children }) {
 }
 
 function FileField({ label, hint, accept, file, onChoose }) {
+  const input = useRef(null);
   return (
+    <>
     <Button
-      component="label"
       variant="outlined"
+      onClick={() => input.current?.click()}
       startIcon={<UploadFileIcon />}
       sx={{ justifyContent: "flex-start", textAlign: "left", py: 1, minWidth: 0, borderStyle: file ? "solid" : "dashed", backgroundColor: file ? colors.primarySoft : "transparent" }}
     >
@@ -280,14 +282,15 @@ function FileField({ label, hint, accept, file, onChoose }) {
           {file ? file.name : hint}
         </Box>
       </Box>
-      <input
-        type="file" accept={accept} hidden
-        onChange={(e) => {
-          onChoose(e.target.files[0] || null);
-          e.target.value = ""; // allow choosing the same file again after fixing it
-        }}
-      />
     </Button>
+    <input
+      ref={input} type="file" accept={accept} hidden
+      onChange={(e) => {
+        onChoose(e.target.files[0] || null);
+        e.target.value = ""; // allow choosing the same file again after fixing it
+      }}
+    />
+    </>
   );
 }
 

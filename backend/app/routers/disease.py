@@ -2,7 +2,7 @@
 Disease Router - CRUD endpoints for disease management
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -32,8 +32,8 @@ def create_disease(disease_data: DiseaseCreate, db: Session = Depends(get_db)):
 def list_diseases(
     category: Optional[str] = None,
     is_active: Optional[bool] = None,
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     """

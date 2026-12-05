@@ -2,7 +2,7 @@
 Disease Service - Business logic for disease management
 """
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from typing import List, Optional
 from fastapi import HTTPException
 
@@ -91,7 +91,8 @@ class DiseaseService:
         Args:
             is_active: None = all diseases, True = active only, False = inactive only
         """
-        query = db.query(Disease)
+        # Each disease's data types come from its models: load them all in one extra query.
+        query = db.query(Disease).options(selectinload(Disease.classifiers))
 
         if is_active is not None:
             query = query.filter(Disease.is_active == is_active)

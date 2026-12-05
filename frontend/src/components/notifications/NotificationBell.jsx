@@ -10,7 +10,6 @@ import {
   Button,
   ListItemText,
   ListItemIcon,
-  Chip,
   CircularProgress,
 } from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -34,9 +33,17 @@ function NotificationBell() {
 
   // Fetch unread count on mount and periodically
   useEffect(() => {
-    fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 30000); // Every 30 seconds
-    return () => clearInterval(interval);
+    // Check every 30 s while the tab is visible, and as soon as it becomes visible again.
+    const refresh = () => {
+      if (document.visibilityState === "visible") fetchUnreadCount();
+    };
+    refresh();
+    const interval = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   const fetchUnreadCount = async () => {
@@ -56,8 +63,6 @@ function NotificationBell() {
         limit: 50,
         skip: 0
       });
-      console.log("Fetched notifications:", data);
-      console.log("Notifications count:", data?.length);
       setNotifications(Array.isArray(data) ? data : []);
     } catch (error) {
       logger.error("Failed to fetch notifications:", error);

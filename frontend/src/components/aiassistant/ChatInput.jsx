@@ -57,16 +57,16 @@ function ChatInput({ onSendMessage, onFileUpload, attachments, inputRef, busy })
           sx={{ px: 1, py: 0.5, fontSize: type.base, color: colors.ink }}
         />
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mt: 0.5 }}>
-          <Button component="label" startIcon={<AttachFileIcon />} sx={{ color: colors.primary }}>
+          <Button startIcon={<AttachFileIcon />} onClick={() => inputRef.current?.click()} sx={{ color: colors.primary }}>
             Attach file
-            <input
-              ref={inputRef} type="file" hidden multiple accept={ACCEPTED_FILES.join(",")}
-              onChange={(e) => {
-                add(e.target.files);
-                e.target.value = "";
-              }}
-            />
           </Button>
+          <input
+            ref={inputRef} type="file" hidden multiple accept={ACCEPTED_FILES.join(",")}
+            onChange={(e) => {
+              add(e.target.files);
+              e.target.value = "";
+            }}
+          />
           <Button variant="contained" onClick={send} disabled={!canSend}>Send</Button>
         </Box>
       </Box>

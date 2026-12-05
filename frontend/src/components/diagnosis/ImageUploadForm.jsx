@@ -1,232 +1,123 @@
-import { useState } from "react";
-import {
-  Box,
-  Typography,
-  Paper,
-  Button,
-  IconButton,
-  Chip,
-} from "@mui/material";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import DeleteIcon from "@mui/icons-material/Delete";
-import ZoomInIcon from "@mui/icons-material/ZoomIn";
-import ZoomOutIcon from "@mui/icons-material/ZoomOut";
+import { useEffect, useRef, useState } from "react";
+import PropTypes from "prop-types";
+import { Alert, Box, Button, ButtonBase, Typography } from "@mui/material";
+import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
+import { formatBytes } from "../../utils/chat";
+import { colors, radius, type } from "../../theme/tokens";
 
+// What the diagnosis server accepts (DICOM is not supported; export a PNG or JPG instead).
+const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 10 * 1024 * 1024;
+const LABELS = { mri: "MRI", ct: "CT", xray: "X-ray" };
+
+function problemWith(file) {
+  if (!ACCEPTED.includes(file.type)) return "Choose a JPG, PNG or WebP image. DICOM files are not supported yet: export the scan as PNG or JPG.";
+  if (file.size > MAX_BYTES) return "The image is larger than 10 MB. Export a smaller copy and try again.";
+  return "";
+}
+
+/** One scan image: drop it, or choose it with the mouse or keyboard. */
 function ImageUploadForm({ modality, imageFile, onChange }) {
   const [preview, setPreview] = useState(null);
-  const [zoom, setZoom] = useState(1);
+  const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const label = LABELS[modality?.toLowerCase()] || "scan";
+  const input = useRef(null);
+  const openPicker = () => input.current?.click();
 
-  const handleFileChange = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      processFile(file);
+  useEffect(() => {
+    if (!imageFile) {
+      setPreview(null);
+      return undefined;
     }
+    const url = URL.createObjectURL(imageFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
+  const choose = (file) => {
+    if (!file) return;
+    const problem = problemWith(file);
+    setError(problem);
+    if (!problem) onChange(file);
   };
 
-  const handleDrop = (event) => {
-    event.preventDefault();
-    const file = event.dataTransfer.files[0];
-    if (file) {
-      processFile(file);
-    }
-  };
-
-  const processFile = (file) => {
-    // Validate file type
-    const validTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/jpg",
-      "application/dicom",
-    ];
-    if (!validTypes.includes(file.type) && !file.name.endsWith(".dcm")) {
-      alert("Please upload a valid image file (JPG, PNG, or DICOM)");
-      return;
-    }
-
-    // Validate file size (max 10MB)
-    if (file.size > 10 * 1024 * 1024) {
-      alert("File size must be less than 10MB");
-      return;
-    }
-
-    onChange(file);
-
-    // Generate preview
-    const reader = new FileReader();
-    reader.onload = (e) => setPreview(e.target.result);
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemove = () => {
-    onChange(null);
-    setPreview(null);
-    setZoom(1);
-  };
-
-  const handleDragOver = (event) => {
-    event.preventDefault();
-  };
-
-  const getModalityLabel = () => {
-    const labels = {
-      mri: "MRI",
-      ct: "CT",
-      xray: "X-Ray",
-    };
-    return labels[modality?.toLowerCase()] || "Image";
-  };
-
-  const getAcceptedFormats = () => {
-    return "image/jpeg,image/png,image/jpg,.dcm";
-  };
+  // A real button opens this hidden input, so Enter and Space work as well as a click.
+  const picker = (
+    <input
+      ref={input}
+      type="file"
+      hidden
+      accept={ACCEPTED.join(",")}
+      onChange={(e) => {
+        choose(e.target.files[0]);
+        e.target.value = ""; // allow choosing the same file again
+      }}
+    />
+  );
 
   return (
     <Box>
-      <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-        Upload {getModalityLabel()} Image
+      <Typography component="h2" sx={{ fontWeight: 700, color: colors.ink }}>
+        Your {label} image
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Upload your medical imaging file for AI analysis
+      <Typography sx={{ color: colors.muted, fontSize: type.sm, mb: 1.5 }}>
+        One image, as JPG, PNG or WebP, up to 10 MB.
       </Typography>
 
-      {/* Drag-and-drop zone or preview */}
-      {!preview ? (
-        <Paper
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
+      {imageFile && preview ? (
+        <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap", p: 1.5, border: `1px solid ${colors.line}`, borderRadius: `${radius.panel}px`, backgroundColor: colors.paper }}>
+          <Box component="img" src={preview} alt={`Selected ${label} image`} sx={{ width: 160, height: 160, objectFit: "contain", backgroundColor: colors.ink, borderRadius: `${radius.control}px` }} />
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography sx={{ fontWeight: 700, color: colors.ink, overflowWrap: "anywhere" }}>{imageFile.name}</Typography>
+            <Typography sx={{ fontSize: type.sm, color: colors.muted }}>{formatBytes(imageFile.size)}</Typography>
+            <Box sx={{ display: "flex", gap: 1, mt: 1, flexWrap: "wrap" }}>
+              <Button variant="outlined" size="small" onClick={openPicker}>
+                Choose a different image
+              </Button>
+              <Button size="small" onClick={() => { onChange(null); setError(""); }} sx={{ color: colors.risk }}>
+                Remove image
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      ) : (
+        <ButtonBase
+          onClick={openPicker}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); choose(e.dataTransfer.files[0]); }}
           sx={{
-            p: 6,
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: 1,
+            py: 5,
+            px: 2,
             textAlign: "center",
-            border: "3px dashed",
-            borderColor: "primary.main",
-            cursor: "pointer",
-            backgroundColor: "primary.50",
-            borderRadius: 2,
-            transition: "all 0.3s",
-            "&:hover": {
-              backgroundColor: "primary.100",
-              borderColor: "primary.dark",
-            },
+            border: `1.5px dashed ${dragging ? colors.primary : colors.fieldBorder}`,
+            borderRadius: `${radius.panel}px`,
+            backgroundColor: dragging ? colors.primarySoft : colors.paper,
+            "&:hover": { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+            "&.Mui-focusVisible": { outline: `3px solid ${colors.primary}`, outlineOffset: 2 },
           }}
         >
-          <CloudUploadIcon
-            sx={{ fontSize: 80, color: "primary.main", mb: 2 }}
-          />
-          <Typography variant="h6" gutterBottom>
-            Drag & drop your {getModalityLabel()} image here
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            or click to browse files
-          </Typography>
-
-          <input
-            type="file"
-            accept={getAcceptedFormats()}
-            onChange={handleFileChange}
-            style={{ display: "none" }}
-            id="file-upload-input"
-          />
-          <label htmlFor="file-upload-input">
-            <Button variant="contained" component="span" size="large">
-              Choose File
-            </Button>
-          </label>
-
-          <Box sx={{ mt: 3 }}>
-            <Chip label="JPG" size="small" sx={{ mx: 0.5 }} />
-            <Chip label="PNG" size="small" sx={{ mx: 0.5 }} />
-            <Chip label="DICOM (.dcm)" size="small" sx={{ mx: 0.5 }} />
-          </Box>
-
-          <Typography variant="caption" display="block" sx={{ mt: 2 }}>
-            Maximum file size: 10MB
-          </Typography>
-        </Paper>
-      ) : (
-        <Paper sx={{ p: 2, borderRadius: 2 }}>
-          {/* Preview Controls */}
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              mb: 2,
-            }}
-          >
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              Image Preview
-            </Typography>
-            <Box sx={{ display: "flex", gap: 1 }}>
-              <IconButton
-                size="small"
-                onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-                disabled={zoom <= 0.5}
-              >
-                <ZoomOutIcon />
-              </IconButton>
-              <Typography variant="body2" sx={{ lineHeight: "32px", px: 1 }}>
-                {Math.round(zoom * 100)}%
-              </Typography>
-              <IconButton
-                size="small"
-                onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
-                disabled={zoom >= 3}
-              >
-                <ZoomInIcon />
-              </IconButton>
-              <IconButton
-                size="small"
-                color="error"
-                onClick={handleRemove}
-                sx={{ ml: 1 }}
-              >
-                <DeleteIcon />
-              </IconButton>
-            </Box>
-          </Box>
-
-          {/* Image Preview */}
-          <Box
-            sx={{
-              maxHeight: 500,
-              overflow: "auto",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              backgroundColor: "#000",
-              borderRadius: 1,
-              p: 2,
-            }}
-          >
-            <img
-              src={preview}
-              alt="Preview"
-              style={{
-                maxWidth: "100%",
-                objectFit: "contain",
-                transform: `scale(${zoom})`,
-                transition: "transform 0.2s",
-              }}
-            />
-          </Box>
-
-          {/* File Info */}
-          {imageFile && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="body2" color="text.secondary">
-                <strong>File:</strong> {imageFile.name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                <strong>Size:</strong>{" "}
-                {(imageFile.size / 1024 / 1024).toFixed(2)} MB
-              </Typography>
-            </Box>
-          )}
-        </Paper>
+          <UploadFileOutlinedIcon sx={{ fontSize: 36, color: colors.primary }} aria-hidden="true" />
+          <Typography sx={{ fontWeight: 700, color: colors.ink }}>Choose an image</Typography>
+          <Typography sx={{ fontSize: type.sm, color: colors.muted }}>or drop it here</Typography>
+        </ButtonBase>
       )}
+      {picker}
+
+      {error && <Alert severity="error" sx={{ mt: 1.5 }}>{error}</Alert>}
     </Box>
   );
 }
+
+ImageUploadForm.propTypes = {
+  modality: PropTypes.string,
+  imageFile: PropTypes.object,
+  onChange: PropTypes.func.isRequired,
+};
 
 export default ImageUploadForm;

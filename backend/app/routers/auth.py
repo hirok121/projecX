@@ -405,7 +405,7 @@ def verify_email(verification: VerificationRequest, request: Request, db: Sessio
 
 @router.post("/forgot-password", response_model=PasswordResetResponse)
 @track_endpoint_performance("auth", "forgot_password")
-async def forgot_password(
+def forgot_password(
     request: PasswordResetRequest,
     request_obj: Request,
     db: Session = Depends(get_db)
@@ -462,7 +462,7 @@ async def forgot_password(
 
 @router.post("/reset-password", response_model=PasswordResetResponse)
 @track_endpoint_performance("auth", "reset_password")
-async def reset_password(
+def reset_password(
     request: PasswordReset,
     request_obj: Request,
     db: Session = Depends(get_db)
@@ -509,7 +509,7 @@ async def reset_password(
 
 @router.post("/change-password", response_model=ChangePasswordResponse)
 @track_endpoint_performance("auth", "change_password")
-async def change_password(
+def change_password(
     request: ChangePasswordRequest,
     request_obj: Request,
     current_user: User = Depends(get_current_user),

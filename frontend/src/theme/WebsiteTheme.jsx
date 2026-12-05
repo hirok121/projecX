@@ -111,7 +111,7 @@ const websiteTheme = createTheme({
       },
     },
     body1: { fontSize: "1.0625rem", lineHeight: 1.6, color: "#4A5E5C" },
-    body2: { fontSize: "0.9375rem", lineHeight: 1.5, color: "#7F8C8D" },
+    body2: { fontSize: "0.9375rem", lineHeight: 1.5, color: "#4A5E5C" }, // 6.9:1 on white (was 3.5:1)
     subtitle1: {
       fontSize: "1.125rem",
       color: "#4A5E5C",

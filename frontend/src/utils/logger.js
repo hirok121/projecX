@@ -2,7 +2,9 @@
  * Conditional logger that only logs in development environment
  */
 
-const isDevelopment = import.meta.env.VITE_APP_ENV === 'development' || import.meta.env.MODE === 'development';
+// Only the dev server logs. A production build never does, whatever VITE_APP_ENV says
+// (logs can contain emails and tokens).
+const isDevelopment = import.meta.env.DEV;
 
 export const logger = {
   log: (...args) => {

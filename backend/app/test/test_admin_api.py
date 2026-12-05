@@ -256,3 +256,45 @@ def test_model_with_diagnoses_is_kept_whole_and_still_works(api, storage):
     assert "Switch it off" in response.json()["detail"]
     assert api.get(f"/classifiers/{model['id']}").json()["is_active"] is True
     assert (folder / "pipeline.pkl").exists()
+
+
+# ---------- query counts ----------
+
+
+def _count_queries(api, path):
+    from sqlalchemy import event
+
+    engine = api.Session.kw["bind"]
+    seen = []
+    listener = lambda *args, **kw: seen.append(1)  # noqa: E731
+    event.listen(engine, "before_cursor_execute", listener)
+    try:
+        response = api.get(path)
+    finally:
+        event.remove(engine, "before_cursor_execute", listener)
+    assert response.status_code == 200, response.text
+    return len(seen), response.json()
+
+
+def test_lists_take_a_fixed_number_of_queries_however_many_rows(api):
+    with api.Session() as db:
+        for i in range(4):
+            d = Disease(name=f"Disease {i}")
+            db.add(d)
+            db.flush()
+            for modality in ("Tabular", "MRI"):
+                db.add(Classifier(name=f"m{i}{modality}", disease_id=d.id, modality=modality, is_active=True))
+        db.commit()
+
+    disease_queries, diseases = _count_queries(api, "/diseases/")
+    classifier_queries, classifiers = _count_queries(api, "/classifiers/")
+
+    assert len(diseases) == 4 and diseases[0]["available_modalities"] == ["MRI", "Tabular"]
+    assert len(classifiers) == 8 and classifiers[0]["disease_name"].startswith("Disease")
+    assert disease_queries <= 2, disease_queries
+    assert classifier_queries <= 2, classifier_queries
+
+
+@pytest.mark.parametrize("path", ["/diseases/?limit=1000", "/classifiers/?limit=1000"])
+def test_list_size_is_capped(api, path):
+    assert api.get(path).status_code == 422

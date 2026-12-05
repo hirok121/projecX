@@ -133,7 +133,6 @@ function ClinicalDataSection({ requiredFeatures, featureMetadata, inputData, han
                     step: "any",
                     enterKeyHint: index === requiredFeatures.length - 1 ? "done" : "next",
                     "aria-describedby": flag ? noteId : undefined,
-                    "aria-invalid": flag ? "true" : undefined,
                     style: { textAlign: "right", fontWeight: 700, ...tabularNums },
                   }}
                   sx={{

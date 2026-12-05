@@ -1,273 +1,215 @@
-import { useState, useEffect } from "react";
-import {
-  Container,
-  Typography,
-  TextField,
-  Box,
-  Chip,
-  InputAdornment,
-  CircularProgress,
-} from "@mui/material";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
+import { Link as RouterLink } from "react-router-dom";
+import { Alert, Box, Button, InputAdornment, Skeleton, TextField, Typography } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
-import { useNavigate } from "react-router-dom";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { diseaseAPI } from "../../services/diseaseAPI";
-import DiseaseCard from "../../components/diagnosis/DiseaseCard";
+import { classifierAPI } from "../../services/classifierAPI";
 import NavBar from "../../components/layout/NavBar";
 import Footer from "../../components/landingPageComponents/Footer";
-import { DIAGNOSIS_CATEGORIES } from "../../const/disease";
+import { diseaseDirectory } from "../../utils/diseaseModels";
 import logger from "../../utils/logger";
+import { colors, radius, type } from "../../theme/tokens";
 
+const IN_A_SENTENCE = { "Lab values": "lab values", "MRI image": "an MRI image", "CT image": "a CT image", "X-ray image": "an X-ray image" };
+
+const column = { maxWidth: 820, mx: "auto", px: { xs: 2, sm: 3 } };
+const listBox = { listStyle: "none", m: 0, p: 0, backgroundColor: colors.paper, border: `1px solid ${colors.line}`, borderRadius: `${radius.panel}px`, overflow: "hidden" };
+
+/** The start of a check: every disease that has a test, in one searchable list. */
 function DiagnosisMain() {
-  const navigate = useNavigate();
   const [diseases, setDiseases] = useState([]);
+  const [models, setModels] = useState([]);
+  const [status, setStatus] = useState("loading"); // loading | ready | failed
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  const [loading, setLoading] = useState(true);
+  const [category, setCategory] = useState("");
 
-  const categories = DIAGNOSIS_CATEGORIES;
-
-
-  const fetchDiseases = async () => {
+  const load = useCallback(async () => {
+    setStatus("loading");
     try {
-      setLoading(true);
-      const response = await diseaseAPI.getDiseases();
-      setDiseases(response.data || response);
+      const [diseaseList, modelList] = await Promise.all([
+        diseaseAPI.getDiseases({ is_active: true }),
+        classifierAPI.getClassifiers({ is_active: true }),
+      ]);
+      setDiseases(Array.isArray(diseaseList) ? diseaseList : []);
+      setModels(Array.isArray(modelList) ? modelList : []);
+      setStatus("ready");
     } catch (error) {
       logger.error("Error fetching diseases:", error);
-    } finally {
-      setLoading(false);
+      setStatus("failed");
     }
-  };
-
-  useEffect(() => {
-    fetchDiseases();
   }, []);
 
-  const searchLower = search.trim().toLowerCase();
-  const filteredDiseases = diseases.filter(
-    (disease) =>
-      (category.toLowerCase() === "all" ||
-        disease.category?.toLowerCase() === category.toLowerCase()) &&
-      (!searchLower ||
-        disease.name.toLowerCase().includes(searchLower) ||
-        disease.description?.toLowerCase().includes(searchLower))
-  );
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const handleCategoryChange = (selectedCategory) => {
-    setCategory(selectedCategory);
-  };
-
-  const handleDiseaseClick = (disease) => {
-    navigate(`/diagnosis/${disease.id}/models`);
-  };
+  const directory = useMemo(() => diseaseDirectory(diseases, models, { search, category }), [diseases, models, search, category]);
 
   return (
-    <Box sx={{ backgroundColor: "#F5F8F8", minHeight: "100vh" }}>
+    <Box sx={{ backgroundColor: colors.surface, minHeight: "100vh" }}>
       <NavBar />
+      <Box component="main" sx={{ ...column, py: { xs: 3, sm: 5 } }}>
+        <Typography component="h1" sx={{ fontSize: { xs: type.xl, sm: type.xxl }, fontWeight: 700, lineHeight: 1.15, color: colors.ink }}>
+          Choose a disease
+        </Typography>
+        <Typography sx={{ color: colors.muted, mt: 1, maxWidth: "62ch" }}>
+          Each test estimates how likely a disease is from your lab values or a scan. It is a
+          screening aid, not a diagnosis.
+        </Typography>
 
-      <Container maxWidth="xl" sx={{ py: 6 }}>
-        {/* Header Section */}
-        <Box sx={{ mb: 5 }}>
-          <Typography
-            variant="h3"
-            gutterBottom
-            sx={{ fontWeight: 600, color: "#16302F", mb: 1 }}
-          >
-            Disease Diagnosis Platform
-          </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-            Select a disease to begin diagnosis with AI-powered models
-          </Typography>
+        <TextField
+          fullWidth
+          size="small"
+          placeholder="Search by disease or symptom"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          inputProps={{ "aria-label": "Search diseases" }}
+          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
+          sx={{ mt: 3, backgroundColor: colors.paper }}
+        />
 
-          {/* Search Bar */}
-          <TextField
-            fullWidth
-            placeholder="Search diseases..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }}
-            sx={{
-              mb: 3,
-              backgroundColor: "white",
-              borderRadius: 1,
-              "& .MuiOutlinedInput-root": {
-                borderRadius: 1,
-              },
-            }}
-          />
-
-          {/* Category Filter Chips */}
-          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            {categories.map((cat) => (
-              <Chip
-                key={cat}
-                label={cat}
-                color={
-                  category === cat || (category === "all" && cat === "All")
-                    ? "primary"
-                    : "default"
-                }
-                onClick={() =>
-                  handleCategoryChange(cat === "All" ? "all" : cat)
-                }
-                sx={{
-                  cursor: "pointer",
-                  fontSize: "0.875rem",
-                  fontWeight: 500,
-                  borderRadius: 1,
-                  backgroundColor:
-                    category === cat || (category === "all" && cat === "All")
-                      ? "#0E6B66"
-                      : "white",
-                  color:
-                    category === cat || (category === "all" && cat === "All")
-                      ? "white"
-                      : "#4A5E5C",
-                  "&:hover": {
-                    backgroundColor:
-                      category === cat || (category === "all" && cat === "All")
-                        ? "#0A5450"
-                        : "#E6F2F0",
-                  },
-                }}
-              />
-            ))}
-          </Box>
-        </Box>
-
-        {/* Loading State */}
-        {loading && (
-          <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-            <CircularProgress />
+        {directory.categories.length > 1 && (
+          <Box role="group" aria-label="Filter by category" sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
+            {["", ...directory.categories].map((name) => {
+              const selected = category === name;
+              return (
+                <Button
+                  key={name || "all"}
+                  size="small"
+                  variant={selected ? "contained" : "outlined"}
+                  aria-pressed={selected}
+                  onClick={() => setCategory(name)}
+                  sx={{ borderRadius: `${radius.control}px`, ...(selected ? {} : { backgroundColor: colors.paper }) }}
+                >
+                  {name || "All"}
+                </Button>
+              );
+            })}
           </Box>
         )}
 
-        {/* No Results */}
-        {!loading && filteredDiseases.length === 0 && (
-          <Box sx={{ textAlign: "center", py: 8 }}>
-            <Typography variant="h6" color="text.secondary">
-              No diseases found matching your criteria
+        <Box sx={{ mt: 3 }}>
+          {status === "loading" && (
+            <Box sx={listBox} role="status" aria-label="Loading diseases">
+              {[0, 1, 2].map((i) => (
+                <Box key={i} sx={{ p: 2, "& + &": { borderTop: `1px solid ${colors.line}` } }}>
+                  <Skeleton width="35%" height={28} />
+                  <Skeleton width="80%" />
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {status === "failed" && (
+            <Alert severity="error" action={<Button color="inherit" onClick={load}>Try again</Button>}>
+              The disease list couldn&apos;t be loaded. Check your connection, then try again.
+            </Alert>
+          )}
+
+          {status === "ready" && directory.available.length > 0 && (
+            <Box component="ul" sx={listBox}>
+              {directory.available.map((disease) => (
+                <DiseaseRow key={disease.id} disease={disease} />
+              ))}
+            </Box>
+          )}
+
+          {status === "ready" && directory.available.length === 0 && (
+            <Box sx={{ ...listBox, p: 3 }}>
+              <Typography sx={{ fontWeight: 700, color: colors.ink }}>
+                {search || category ? "No disease matches your search." : "No tests are available yet."}
+              </Typography>
+              {(search || category) && (
+                <Button sx={{ mt: 1, px: 0 }} onClick={() => { setSearch(""); setCategory(""); }}>
+                  Show all diseases
+                </Button>
+              )}
+            </Box>
+          )}
+
+          {status === "ready" && directory.unavailable.length > 0 && (
+            <Typography sx={{ mt: 2, fontSize: type.sm, color: colors.muted }}>
+              No test yet for: {directory.unavailable.map((d) => d.name).join(", ")}.
+            </Typography>
+          )}
+        </Box>
+
+        <ExampleFigures />
+      </Box>
+      <Footer />
+    </Box>
+  );
+}
+
+function DiseaseRow({ disease }) {
+  return (
+    <Box component="li" sx={{ "& + &": { borderTop: `1px solid ${colors.line}` } }}>
+      <Box
+        component={RouterLink}
+        to={`/diagnosis/${disease.id}/models`}
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+          p: 2,
+          color: "inherit",
+          textDecoration: "none",
+          "&:hover": { backgroundColor: colors.primarySoft },
+          "&:focus-visible": { outline: `3px solid ${colors.primary}`, outlineOffset: -3 },
+        }}
+      >
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap" }}>
+            <Typography component="h2" sx={{ fontSize: type.md, fontWeight: 700, lineHeight: 1.3, color: colors.ink }}>
+              {disease.name}
+            </Typography>
+            <Typography component="span" sx={{ fontSize: type.sm, color: colors.muted }}>
+              {disease.category}
             </Typography>
           </Box>
-        )}
-
-        {/* Disease Grid */}
-        {!loading && filteredDiseases.length > 0 && (
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-            {filteredDiseases.map((disease) => (
-              <Box
-                key={disease.id}
-                sx={{
-                  flex: {
-                    xs: "0 0 100%",
-                    sm: "0 0 calc(50% - 12px)",
-                    md: "0 0 calc(33.333% - 16px)",
-                    lg: "0 0 calc(25% - 18px)",
-                  },
-                  minWidth: 0,
-                }}
-              >
-                <DiseaseCard 
-                  disease={disease} 
-                  onClick={handleDiseaseClick}
-                />
-              </Box>
-            ))}
-          </Box>
-        )}
-
-        {/* About Section */}
-        <Box
-          sx={{
-            mt: 8,
-            mb: 6,
-            py: 6,
-            px: 4,
-            backgroundColor: "white",
-            borderRadius: 3,
-            border: "1px solid #D5DFDE",
-            textAlign: "center",
-          }}
-        >
-          <Typography
-            variant="h4"
-            sx={{
-              fontWeight: 600,
-              color: "#16302F",
-              mb: 3,
-            }}
-          >
-            Why Choose DeepMed?
+          {disease.description && (
+            <Typography sx={{ mt: 0.5, fontSize: type.sm, color: colors.ink, lineHeight: 1.5, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+              {disease.description}
+            </Typography>
+          )}
+          <Typography sx={{ mt: 0.75, fontSize: type.sm, color: colors.muted }}>
+            {disease.modelCount === 1 ? "1 test" : `${disease.modelCount} tests`}, using{" "}
+            {disease.dataTypes.map((t) => IN_A_SENTENCE[t] || t).join(" or ")}
           </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              color: "#4A5E5C",
-              mb: 4,
-              maxWidth: 800,
-              mx: "auto",
-              lineHeight: 1.8,
-            }}
-          >
-            DeepMed is an advanced AI-powered diagnostic platform that combines
-            cutting-edge machine learning models with medical expertise to
-            provide accurate disease predictions. Our platform supports multiple
-            diagnostic modalities including MRI, CT scans, X-rays, and
-            laboratory data analysis.
-          </Typography>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              gap: 6,
-              flexWrap: "wrap",
-              mt: 4,
-            }}
-          >
-            <Box sx={{ textAlign: "center" }}>
-              <Typography
-                variant="h3"
-                sx={{ fontWeight: 700, color: "#0E6B66", mb: 1 }}
-              >
-                15+
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Disease Categories
-              </Typography>
-            </Box>
-            <Box sx={{ textAlign: "center" }}>
-              <Typography
-                variant="h3"
-                sx={{ fontWeight: 700, color: "#0E6B66", mb: 1 }}
-              >
-                50+
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                AI Models
-              </Typography>
-            </Box>
-            <Box sx={{ textAlign: "center" }}>
-              <Typography
-                variant="h3"
-                sx={{ fontWeight: 700, color: "#0E6B66", mb: 1 }}
-              >
-                95%+
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Accuracy Rate
-              </Typography>
-            </Box>
-          </Box>
         </Box>
-      </Container>
+        <ChevronRightIcon aria-hidden="true" sx={{ color: colors.primary, flexShrink: 0 }} />
+      </Box>
+    </Box>
+  );
+}
 
-      <Footer />
+DiseaseRow.propTypes = { disease: PropTypes.object.isRequired };
+
+/** The site's placeholder figures, kept by the owner and labelled as examples. */
+function ExampleFigures() {
+  const figures = [["15+", "disease categories"], ["50+", "AI models"], ["95%+", "accuracy"]];
+  return (
+    <Box component="aside" aria-label="About DeepMed" sx={{ mt: 6, pt: 3, borderTop: `1px solid ${colors.line}` }}>
+      <Typography component="h2" sx={{ fontSize: type.md, fontWeight: 700, color: colors.ink }}>
+        About DeepMed
+      </Typography>
+      <Typography sx={{ mt: 0.5, color: colors.muted, maxWidth: "62ch" }}>
+        DeepMed brings published research models for several diseases together in one place,
+        for lab values and medical images.
+      </Typography>
+      <Box component="dl" sx={{ display: "flex", gap: 4, flexWrap: "wrap", m: 0, mt: 2 }}>
+        {figures.map(([value, label]) => (
+          <Box key={label} sx={{ display: "flex", flexDirection: "column-reverse" }}>
+            <Box component="dt" sx={{ fontSize: type.sm, color: colors.muted }}>{label}</Box>
+            <Box component="dd" sx={{ m: 0, fontSize: type.xl, fontWeight: 700, color: colors.primary }}>{value}</Box>
+          </Box>
+        ))}
+      </Box>
+      <Typography sx={{ mt: 1, fontSize: type.xs, color: colors.subtle }}>
+        Example figures for the demo site, not measured results.
+      </Typography>
     </Box>
   );
 }

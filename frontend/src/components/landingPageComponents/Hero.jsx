@@ -1,6 +1,6 @@
 import { Box, Container, Typography, Button, Paper } from "@mui/material";
 import { styled, keyframes } from "@mui/material/styles";
-import heroImage from "../../assets/hero.png";
+import heroImage from "../../assets/hero.webp";
 
 // Animations
 const fadeInAnimation = keyframes`

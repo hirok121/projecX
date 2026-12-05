@@ -4,7 +4,8 @@
 export const API_CONFIG = {
   BASE_URL: import.meta.env.VITE_API_BASE_URL || 'https://127.0.0.1:8000',
   FRONTEND_URL: import.meta.env.VITE_FRONTEND_URL || 'https://localhost:5173',
-  TIMEOUT: parseInt(import.meta.env.VITE_API_TIMEOUT) || 10000,
+  // At least 30 s: a sleeping backend can take that long to answer its first request.
+  TIMEOUT: Math.max(parseInt(import.meta.env.VITE_API_TIMEOUT) || 0, 30000),
   VERSION: import.meta.env.VITE_API_VERSION || 'v1',
   RETRY_ATTEMPTS: parseInt(import.meta.env.VITE_API_RETRY_ATTEMPTS) || 3,
   RETRY_DELAY: parseInt(import.meta.env.VITE_API_RETRY_DELAY) || 1000,
