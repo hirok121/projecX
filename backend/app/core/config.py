@@ -34,7 +34,6 @@ class Settings(BaseSettings):
 
     # Superuser settings
     superuser_email: str = ""
-    superuser_key: str = ""
 
     # AI Assistant settings (Google Gemini)
     gemini_api_key: Optional[str] = None

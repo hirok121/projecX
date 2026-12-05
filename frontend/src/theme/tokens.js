@@ -1,6 +1,6 @@
 // DeepMed design tokens — the single source for colours, type and shape.
 // Contrast ratios are against white (WCAG 2.1). Text colours must stay >= 4.5:1.
-// See DESIGN_SUGGESTIONS.md §8 for the reasoning.
+// See context/design-suggestions.md §8 (local notes) for the reasoning.
 
 export const colors = {
   ink: "#16302F", // body text, headings            14.0:1
