@@ -10,6 +10,7 @@ from fastapi import (
     UploadFile,
     File,
     Form,
+    Query,
 )
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -59,7 +60,7 @@ def _to_response(diagnosis) -> dict:
 
 @router.post("/", response_model=DiagnosisAcknowledgement)
 @track_endpoint_performance("diagnosis", "create")
-async def create_diagnosis(
+def create_diagnosis(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -152,7 +153,7 @@ async def create_diagnosis(
         )
 
         # Add background task to process diagnosis
-        background_tasks.add_task(DiagnosisService.process_diagnosis, db, diagnosis.id)
+        background_tasks.add_task(DiagnosisService.run_in_background, diagnosis.id)
 
         # Return immediate acknowledgement
         result_link = f"{settings.frontend_url}/diagnosis/{diagnosis.id}"
@@ -202,8 +203,8 @@ def get_diagnosis(
 def get_my_diagnoses(
     disease_id: Optional[int] = None,
     status: Optional[str] = None,
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -231,8 +232,8 @@ def get_my_diagnoses(
 def get_all_diagnoses_admin(
     disease_id: Optional[int] = None,
     status: Optional[str] = None,
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

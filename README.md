@@ -109,6 +109,7 @@ library versions the server uses.
 
 ```bash
 cd backend
+pip install -r requirements-dev.txt   # pytest and hypothesis, once
 python -m pytest app/test -q
 ```
 

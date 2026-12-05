@@ -2,7 +2,7 @@
 Classifier Router - CRUD endpoints for classifier management
 """
 
-from fastapi import APIRouter, Depends, UploadFile, File
+from fastapi import APIRouter, Depends, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -84,8 +84,8 @@ def list_classifiers(
     disease_id: Optional[int] = None,
     modality: Optional[str] = None,
     is_active: Optional[bool] = None,
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     """

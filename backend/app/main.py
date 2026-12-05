@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import (
@@ -16,13 +18,19 @@ from app.core.logging import app_logger
 from app.middleware.logging import LoggingMiddleware
 from app.db.connection import init_db
 
-# Initialize database
-init_db()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Tables are created when the server starts, not when the module is imported,
+    # so importing the app (tests, tools) never touches the database.
+    init_db()
+    yield
+
 
 app = FastAPI(
     title=settings.app_name,
     description=settings.app_description,
     version=settings.app_version,
+    lifespan=lifespan,
 )
 
 # Add logging middleware

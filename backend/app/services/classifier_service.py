@@ -2,7 +2,7 @@
 Classifier Service - Business logic for classifier management
 """
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 from typing import List, Optional, Dict, Any
 from fastapi import HTTPException, UploadFile
 
@@ -265,7 +265,12 @@ class ClassifierService:
         Args:
             is_active: None = all classifiers, True = active only, False = inactive only
         """
-        query = db.query(Classifier).join(Disease, Classifier.disease_id == Disease.id)
+        # The disease name comes from the same query, not one query per disease.
+        query = (
+            db.query(Classifier)
+            .join(Disease, Classifier.disease_id == Disease.id)
+            .options(contains_eager(Classifier.disease))
+        )
 
         if disease_id is not None:
             query = query.filter(Classifier.disease_id == disease_id)

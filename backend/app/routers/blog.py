@@ -15,6 +15,7 @@ from app.schemas.blog import BlogCreate, BlogOut, BlogUpdate, BlogWithAuthor
 from app.services.blog_service import BlogService, slugify
 from app.services.user_service import UserService
 from app.routers.auth import get_current_user
+from app.routers.dependencies import get_optional_user, is_admin
 from app.models.user import User
 from app.core.logging import app_logger
 from app.services.supabase_storage import SupabaseStorage
@@ -32,9 +33,14 @@ def list_blogs(
     published: Optional[bool] = Query(None, description="Filter by published status"),
     q: Optional[str] = Query(None, description="Search query"),
     limit: int = Query(20, le=100, description="Maximum number of results"),
-    offset: int = Query(0, description="Offset for pagination"),
+    offset: int = Query(0, ge=0, description="Offset for pagination"),
+    viewer: Optional[User] = Depends(get_optional_user),
 ):
-    """List all blogs with optional filters."""
+    """List blogs. Drafts are listed only for their author (author_id = you) and admins."""
+    if not is_admin(viewer) and not (viewer and author_id == viewer.id):
+        if published is False:
+            return []  # someone else's drafts
+        published = True
     try:
         blogs = BlogService.list(
             db,
@@ -64,9 +70,6 @@ def list_blogs(
                 "author_name": (
                     getattr(blog.author, "full_name", None) if blog.author else None
                 ),
-                "author_email": (
-                    getattr(blog.author, "email", None) if blog.author else None
-                ),
             }
             blogs_with_author.append(BlogWithAuthor(**blog_dict))
 
@@ -78,7 +81,11 @@ def list_blogs(
 
 
 @router.get("/{id_or_slug}", response_model=BlogWithAuthor)
-def get_blog(id_or_slug: str, db: Session = Depends(get_db)):
+def get_blog(
+    id_or_slug: str,
+    db: Session = Depends(get_db),
+    viewer: Optional[User] = Depends(get_optional_user),
+):
     """Get a single blog by ID or slug."""
     try:
         # Try to get by slug first
@@ -88,7 +95,11 @@ def get_blog(id_or_slug: str, db: Session = Depends(get_db)):
         if not blog and id_or_slug.isdigit():
             blog = BlogService.get_with_author(db, int(id_or_slug))
 
-        if not blog:
+        # A draft looks like a missing post to anyone but its author and admins.
+        private = blog is not None and not blog.published and not (
+            is_admin(viewer) or (viewer and viewer.id == blog.author_id)
+        )
+        if not blog or private:
             raise HTTPException(status_code=404, detail="Blog not found")
 
         # Build response with author details using getattr for SQLAlchemy fields
@@ -107,7 +118,6 @@ def get_blog(id_or_slug: str, db: Session = Depends(get_db)):
             author_name=(
                 getattr(blog.author, "full_name", None) if blog.author else None
             ),
-            author_email=getattr(blog.author, "email", None) if blog.author else None,
         )
 
         app_logger.info(f"Retrieved blog: {blog.slug}")
