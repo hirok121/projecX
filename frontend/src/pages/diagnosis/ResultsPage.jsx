@@ -5,6 +5,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import PrintIcon from "@mui/icons-material/Print";
 import { keyframes } from "@emotion/react";
 import RangeGauge from "../../components/diagnosis/RangeGauge";
+import ScanImage from "../../components/diagnosis/ScanImage";
 import { diagnosisAPI } from "../../services/diagnosisAPI";
 import { classifierAPI } from "../../services/classifierAPI";
 import { notificationAPI } from "../../services/notificationAPI";
@@ -389,18 +390,7 @@ function ValuesTable({ diagnosis, classifier }) {
         <Typography component="h2" sx={sectionTitle}>
           Image you uploaded
         </Typography>
-        <Box
-          component="img"
-          src={diagnosis.input_file}
-          alt="Uploaded scan"
-          sx={{
-            maxWidth: 320,
-            width: "100%",
-            borderRadius: `${radius.panel}px`,
-            border: `1px solid ${colors.line}`,
-            backgroundColor: colors.paper,
-          }}
-        />
+        <ScanImage diagnosisId={diagnosis.id} stored={diagnosis.input_file} />
       </Box>
     ) : null;
   }

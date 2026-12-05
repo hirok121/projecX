@@ -32,6 +32,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../../components/layout/NavBar";
 import BlogView from "./BlogView";
 import logger from "../../utils/logger";
+import { imageUrl } from "../../utils/imageUrl";
 
 function EditBlog() {
   const navigate = useNavigate();
@@ -363,7 +364,7 @@ function EditBlog() {
                   <Box sx={{ position: "relative", display: "inline-block" }}>
                     <Box
                       component="img"
-                      src={imagePreview || existingImageUrl}
+                      src={imagePreview || imageUrl(existingImageUrl)}
                       alt="Preview"
                       sx={{
                         maxWidth: "100%",

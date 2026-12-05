@@ -12,6 +12,7 @@ from app.routers import (
     diagnosis,
     blog,
     logs,
+    files,
 )
 from app.core.config import settings
 from app.core.logging import app_logger
@@ -59,6 +60,7 @@ app.include_router(diagnosis.router)
 app.include_router(notification.router)
 app.include_router(blog.router)
 app.include_router(logs.router)
+app.include_router(files.router)
 
 
 @app.get("/")

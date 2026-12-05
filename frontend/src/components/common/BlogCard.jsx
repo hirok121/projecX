@@ -17,6 +17,7 @@ import {
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
+import { imageUrl } from "../../utils/imageUrl";
 
 const BlogCard = ({ 
   blog, 
@@ -87,7 +88,7 @@ const BlogCard = ({
         {blog.image_url ? (
           <CardMedia
             component="img"
-            image={blog.image_url}
+            image={imageUrl(blog.image_url)}
             alt={blog.title}
             sx={{
               width: "100%",
