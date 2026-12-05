@@ -1,318 +1,135 @@
-# FastAPI React Authentication App
+# DeepMed
 
-A modern full-stack authentication application built with FastAPI (Python) backend and React (JavaScript) frontend, featuring traditional email/password authentication and Google OAuth integration.
+DeepMed is a web platform for trying research machine-learning models that screen for
+diseases. A patient picks a disease, picks a model, enters lab values or uploads a scan, and
+gets the model's prediction with its probabilities. An AI assistant answers health questions
+and can read an attached lab report or image.
 
-## Features
+Live site: https://deepmed.up.railway.app
 
-### Backend (FastAPI)
-- **User Authentication**: Email/password registration and login
-- **Google OAuth**: Sign in with Google integration
-- **Account Linking**: Automatic linking of OAuth and password accounts
-- **JWT Tokens**: Secure token-based authentication
-- **SQLite Database**: User data storage with SQLAlchemy ORM
-- **User Management**: Comprehensive user profile and account management
-- **Security**: Password hashing with bcrypt, token validation
-- **API Documentation**: Auto-generated docs with Swagger/OpenAPI
+> DeepMed is a research and teaching project. Its predictions are not a diagnosis and must
+> not replace a doctor.
 
-### Frontend (React)
-- **Modern UI**: Clean, responsive design with Tailwind CSS
-- **Authentication Flow**: Login, register, and OAuth pages
-- **Protected Routes**: Route-based access control
-- **User Profile**: Comprehensive profile management
-- **Real-time Feedback**: Toast notifications for user actions
-- **Form Validation**: Client-side validation with react-hook-form
-- **Account Linking**: Seamless linking of multiple authentication methods
+## What it does
 
-### User Management Features
-- ✅ **is_active**: Account activation/deactivation
-- ✅ **is_superuser**: Admin privileges
-- ✅ **is_verified**: Email verification status
-- ✅ **last_login**: Track user login activity
-- ✅ **created_at/updated_at**: Account timestamps
-- ✅ **Provider tracking**: Local vs OAuth authentication
-- ✅ **Profile fields**: Bio, location, website, avatar
-- ✅ **OAuth integration**: Auto-fill user data from Google
+| For | Feature |
+|---|---|
+| Patients | Choose a disease, compare its models side by side, enter lab values or upload an MRI, CT or X-ray image, and read a printable result |
+| Patients | Ask the AI assistant (Google Gemini) questions, and attach a lab report or image |
+| Admins | Add diseases and models. Every uploaded model is test-predicted and only switched on if that test passes |
+| Everyone | Sign in with email or Google, and read and write blog posts |
 
-## Project Structure
+## How it is built
+
+| Part | Technology |
+|---|---|
+| Frontend | React 18, Vite, Material UI |
+| Backend | FastAPI, SQLAlchemy, PostgreSQL |
+| Tabular models | scikit-learn pipelines |
+| Image models | TensorFlow / Keras |
+| AI assistant | Google Gemini API |
+| Files and email | Supabase Storage, Brevo |
+| Hosting | Railway |
 
 ```
-fastapi_react/
-├── backend/
-│   ├── app/
-│   │   ├── core/
-│   │   │   ├── config.py          # Application configuration
-│   │   │   └── security.py        # Authentication & security
-│   │   ├── models/
-│   │   │   └── user.py            # User database model
-│   │   ├── schemas/
-│   │   │   └── user.py            # Pydantic schemas
-│   │   ├── services/
-│   │   │   ├── user_service.py    # User business logic
-│   │   │   └── oauth_service.py   # OAuth integration
-│   │   ├── routers/
-│   │   │   ├── auth.py            # Authentication endpoints
-│   │   │   └── users.py           # User management endpoints
-│   │   └── main.py                # FastAPI application
-│   ├── requirements.txt           # Python dependencies
-│   └── .env.example              # Environment variables template
-└── client/
-    ├── src/
-    │   ├── components/
-    │   │   ├── Navbar.js          # Navigation component
-    │   │   └── ProtectedRoute.js  # Route protection
-    │   ├── context/
-    │   │   └── AuthContext.js     # Authentication state
-    │   ├── pages/
-    │   │   ├── Home.js            # Dashboard/home page
-    │   │   ├── Login.js           # Login page
-    │   │   ├── Register.js        # Registration page
-    │   │   ├── Profile.js         # User profile page
-    │   │   └── GoogleCallback.js  # OAuth callback handler
-    │   ├── services/
-    │   │   └── api.js             # API client
-    │   └── App.js                 # Main React component
-    ├── package.json               # Node.js dependencies
-    └── tailwind.config.js         # Tailwind CSS configuration
+backend/            FastAPI app
+  app/routers/      API routes
+  app/services/     business logic
+  app/engines/      loads models and runs predictions
+  app/test/         backend tests
+frontend/           React app
+model_templates/    templates and a guide for building a model to upload
 ```
 
-## Setup Instructions
+## Run it locally
 
-### Prerequisites
-- Python 3.8+
-- Node.js 16+
-- npm or yarn
+You need **Python 3.13**, **Node.js 18 or newer**, and a **PostgreSQL** database.
+SQLite does not work, because the blog table uses a PostgreSQL-only column type.
 
-### Backend Setup
-
-1. **Navigate to backend directory**:
-   ```bash
-   cd backend
-   ```
-
-2. **Create virtual environment**:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\\Scripts\\activate
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Environment configuration**:
-   ```bash
-   cp .env.example .env
-   ```
-   
-   Edit `.env` file and update:
-   ```env
-   SECRET_KEY=your-super-secret-key-here
-   GOOGLE_CLIENT_ID=your-google-client-id
-   GOOGLE_CLIENT_SECRET=your-google-client-secret
-   ```
-
-5. **Run the application**:
-   ```bash
-   uvicorn app.main:app --reload
-   ```
-   
-   The API will be available at `http://localhost:8000`
-   - API Documentation: `http://localhost:8000/docs`
-   - Alternative docs: `http://localhost:8000/redoc`
-
-### Frontend Setup
-
-1. **Navigate to client directory**:
-   ```bash
-   cd client
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Start development server**:
-   ```bash
-   npm start
-   ```
-   
-   The React app will be available at `http://localhost:5173`
-
-### Google OAuth Setup
-
-1. **Google Cloud Console**:
-   - Go to [Google Cloud Console](https://console.cloud.google.com/)
-   - Create a new project or select existing one
-   - Enable Google+ API and Google OAuth2 API
-
-2. **Create OAuth Credentials**:
-   - Go to "Credentials" section
-   - Create OAuth 2.0 Client ID
-   - Set authorized redirect URIs:
-     - `http://localhost:5173/auth/google/callback`
-
-3. **Update Environment**:
-   - Copy Client ID and Client Secret to backend `.env` file
-
-## API Endpoints
-
-### Authentication
-- `POST /auth/register` - Register new user
-- `POST /auth/login` - User login
-- `GET /auth/google` - Get Google OAuth URL
-- `POST /auth/google/callback` - Handle Google OAuth callback
-- `GET /auth/me` - Get current user info
-
-### User Management
-- `GET /users/profile` - Get user profile
-- `PUT /users/profile` - Update user profile
-- `POST /users/deactivate` - Deactivate account
-
-### Admin Endpoints (Superuser only)
-- `GET /users/{user_id}` - Get user by ID
-- `POST /users/{user_id}/activate` - Activate user
-- `POST /users/{user_id}/deactivate` - Deactivate user
-
-## Database Schema
-
-### User Model
-```python
-class User(Base):
-    id: int (Primary Key)
-    email: str (Unique, Required)
-    username: str (Unique, Optional)
-    full_name: str (Optional)
-    hashed_password: str (Optional - for OAuth users)
-    
-    # OAuth fields
-    google_id: str (Unique, Optional)
-    provider: str (Default: "local")  # "local", "google", or "both"
-    avatar_url: str (Optional)
-    
-    # Management fields
-    is_active: bool (Default: True)
-    is_superuser: bool (Default: False)
-    is_verified: bool (Default: False)
-    
-    # Timestamps
-    created_at: datetime
-    updated_at: datetime
-    last_login: datetime (Optional)
-    
-    # Profile fields
-    bio: str (Optional)
-    location: str (Optional)
-    website: str (Optional)
-```
-
-## Account Linking Feature
-
-This application includes an intelligent account linking system that provides seamless user experience:
-
-### **How Account Linking Works:**
-
-1. **Google OAuth First**: User signs in with Google → Creates account with `provider="google"`
-2. **Password Registration**: Same user tries to register with email/password → System automatically links accounts
-3. **Flexible Login**: User can now sign in with either Google OAuth or email/password
-4. **Provider Tracking**: User's provider field updates to `"both"` to indicate multiple login methods
-
-### **User Experience:**
-
-- **No Duplicate Accounts**: Users never get "stuck" with multiple accounts for the same email
-- **Automatic Linking**: No manual account linking process required
-- **Clear Messaging**: Users are informed when accounts are linked
-- **Flexible Access**: Users can choose their preferred login method
-
-### **Implementation Details:**
-
-- Backend automatically detects existing OAuth accounts during registration
-- Password is securely added to existing Google accounts
-- Provider field tracks authentication methods: `"local"`, `"google"`, or `"both"`
-- All user data (profile, preferences) is preserved during linking
-
-### **Test Account Linking:**
+### 1. Backend
 
 ```bash
-# Run the test script to see account linking in action
 cd backend
-python test_account_linking.py
+python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS / Linux
+pip install -r requirements.txt
+cp .env.example .env           # then fill in .env (see below)
+uvicorn app.main:app --reload
 ```
 
-## Security Features
+The API runs at http://localhost:8000, with interactive documentation at
+http://localhost:8000/docs. Tables are created on the first start.
 
-- **Password Hashing**: bcrypt algorithm
-- **JWT Tokens**: Secure token-based authentication
-- **CORS Configuration**: Proper cross-origin setup
-- **Input Validation**: Pydantic schemas for request validation
-- **Rate Limiting**: Can be added via middleware
-- **SQL Injection Protection**: SQLAlchemy ORM
-- **Account Linking Security**: Secure password addition to OAuth accounts
+### 2. Frontend
 
-## Suggestions for Enhanced User Management
+In a second terminal:
 
-### Already Implemented
-1. ✅ **Account Status Management** (`is_active`)
-2. ✅ **Admin Privileges** (`is_superuser`)
-3. ✅ **Email Verification** (`is_verified`)
-4. ✅ **Login Tracking** (`last_login`)
-5. ✅ **Provider Tracking** (local vs OAuth)
-6. ✅ **Profile Enhancement** (bio, location, website)
-7. ✅ **OAuth Auto-fill** (profile data from Google)
+```bash
+cd frontend
+npm install
+cp .env.example .env           # points the app at http://127.0.0.1:8000
+npm run dev
+```
 
-### Future Enhancements
-1. **Email Verification System**
-   - Send verification emails on registration
-   - Email verification endpoints
-   - Password reset functionality
+Open http://localhost:5173.
 
-2. **Role-Based Access Control (RBAC)**
-   - Multiple user roles (admin, moderator, user)
-   - Permission-based access control
-   - Role management endpoints
+### 3. Make yourself an admin
 
-3. **Account Security**
-   - Two-factor authentication (2FA)
-   - Login attempt monitoring
-   - Session management
-   - Device tracking
+Set `SUPERUSER_EMAIL` in `backend/.env` to your email **before** you register. That account
+becomes an admin when it signs up, and sees the **Admin** menu.
 
-4. **Advanced Profile Features**
-   - Profile picture upload
-   - Social media links
-   - Privacy settings
-   - Public/private profiles
+## Settings
 
-5. **Audit and Monitoring**
-   - User activity logging
-   - Login history
-   - Security event tracking
-   - Analytics dashboard
+Backend settings live in `backend/.env`. Never commit that file.
 
-6. **Account Management**
-   - Account deletion (with data retention policies)
-   - Data export (GDPR compliance)
-   - Account suspension (temporary)
-   - Bulk user operations
+| Variable | Needed for | Example |
+|---|---|---|
+| `DATABASE_URL` | everything | `postgresql://user:password@localhost:5432/deepmed` |
+| `SECRET_KEY` | sign-in tokens | a long random string |
+| `FRONTEND_URL` | links in emails, CORS | `http://localhost:5173` |
+| `SUPERUSER_EMAIL` | your admin account | `you@example.com` |
+| `GEMINI_API_KEY` | the AI assistant | from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | image diagnosis, example images, blog images | from your Supabase project |
+| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME` | verification and password-reset emails | from Brevo |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google sign-in | redirect: `http://localhost:5173/auth/google/callback` |
+| `ML_MODELS_PATH` | where uploaded models are stored | `classifiers` (default) |
 
-## Development Tips
+The frontend reads `frontend/.env`. The two that matter are `VITE_API_BASE_URL` (the
+backend address) and `VITE_FRONTEND_URL`.
 
-1. **Database Migrations**: Use Alembic for database schema changes
-2. **Testing**: Add pytest for backend testing
-3. **Environment Management**: Use different configs for dev/staging/prod
-4. **Logging**: Implement proper logging for debugging and monitoring
-5. **Error Handling**: Add global error handlers
-6. **Documentation**: Keep API documentation updated
+## Add a model
 
-## Contributing
+Each model is uploaded as two files: a model file and a `config.json`. The
+[model_templates](model_templates/README.md) folder has a tabular and an image template that
+run on demo data, a script that runs the server's upload test on your computer, and the
+library versions the server uses.
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+## Tests
 
-## License
+```bash
+cd backend
+python -m pytest app/test -q
+```
 
-This project is open source and available under the [MIT License](LICENSE).
+The tests use a temporary SQLite database and do not touch your real data or call Gemini.
+The image-model tests are skipped if TensorFlow is not installed.
+
+## Deploy on Railway
+
+The live site runs as three Railway services:
+
+| Service | Root directory | Start command |
+|---|---|---|
+| Backend | `/backend` | `uvicorn app.main:app --host 0.0.0.0 --port 8000` |
+| Frontend | `/frontend` | build `npm install && npm run build`, start `node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 5173` |
+| PostgreSQL | Railway template | |
+
+- Both app services deploy automatically when `master` changes.
+- Mount a volume on the backend at `/app/classifiers`, or uploaded models are lost on every
+  deploy.
+- Set the backend variables above in Railway, and set `VITE_API_BASE_URL` on the frontend to
+  the backend's public address.
+- There is no migration tool. New tables are created on start, but a new column on an
+  existing table needs a script. The backend's pre-deploy command runs
+  `python scripts/add_origin_column.py`, which is safe to run repeatedly.
