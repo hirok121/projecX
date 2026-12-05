@@ -8,6 +8,7 @@ Usage: python scripts/add_origin_column.py   (reads DATABASE_URL from .env)
 """
 
 import os
+import time
 
 import psycopg2
 from dotenv import load_dotenv
@@ -20,7 +21,16 @@ def add_column():
     if not database_url:
         raise SystemExit("DATABASE_URL not found in environment variables")
 
-    conn = psycopg2.connect(database_url)
+    # On Railway's free plan the database sleeps; the first attempt wakes it, so retry.
+    for attempt in range(1, 31):
+        try:
+            conn = psycopg2.connect(database_url, connect_timeout=10)
+            break
+        except psycopg2.OperationalError as e:
+            if attempt == 30:
+                raise
+            print(f"Database not ready (attempt {attempt}), retrying: {str(e).splitlines()[0]}")
+            time.sleep(2)
     try:
         with conn, conn.cursor() as cur:
             cur.execute("ALTER TABLE classifiers ADD COLUMN IF NOT EXISTS origin VARCHAR(255)")
