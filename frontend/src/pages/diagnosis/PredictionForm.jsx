@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Box, Button, CircularProgress, Alert, Link, Typography } from "@mui/material";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { diagnosisAPI } from "../../services/diagnosisAPI";
 import { classifierAPI } from "../../services/classifierAPI";
+import { diseaseAPI } from "../../services/diseaseAPI";
+import { modalityKey } from "../../utils/diseaseModels";
 import NavBar from "../../components/layout/NavBar";
 import ImageUploadForm from "../../components/diagnosis/ImageUploadForm";
 import PatientInfoSection from "../../components/diagnosis/PatientInfoSection";
@@ -25,19 +27,24 @@ function PredictionForm() {
   const location = useLocation();
   const navigate = useNavigate();
   const { diseaseId } = useParams();
-  const { selectedModel, modality, disease } = location.state || {};
+  // The chosen model comes from the address (?model=3), so a refresh or shared link works.
+  const [searchParams] = useSearchParams();
+  const modelId = Number(searchParams.get("model")) || null;
 
   const [inputData, setInputData] = useState({});
   const [imageFile, setImageFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [classifier, setClassifier] = useState(null);
+  const [disease, setDisease] = useState(location.state?.disease || null);
   const [loadingModel, setLoadingModel] = useState(true);
+  const [unavailable, setUnavailable] = useState("");
 
   const [patientName, setPatientName] = useState("");
   const [patientAge, setPatientAge] = useState("");
   const [patientSex, setPatientSex] = useState("");
 
+  const modality = classifier ? modalityKey(classifier.modality) : "";
   const isTabular = modality === "tabular";
   const requiredFeatures = Array.isArray(classifier?.required_features)
     ? classifier.required_features
@@ -45,20 +52,32 @@ function PredictionForm() {
   const featureMetadata = classifier?.feature_metadata || {};
 
   useEffect(() => {
-    if (!selectedModel) {
+    if (!modelId) {
       setLoadingModel(false);
       return;
     }
     setLoadingModel(true);
-    classifierAPI
-      .getClassifier(selectedModel.id)
-      .then(setClassifier)
+    setUnavailable("");
+    Promise.all([classifierAPI.getClassifier(modelId), diseaseAPI.getDisease(diseaseId)])
+      .then(([model, diseaseData]) => {
+        // A typed or old link may name a model of another disease, or one switched off.
+        if (model.disease_id !== Number(diseaseId) || !model.is_active) {
+          setUnavailable("This model is not available for this disease. Choose another model.");
+          return;
+        }
+        setClassifier(model);
+        setDisease(diseaseData);
+      })
       .catch((err) => {
         logger.error("Failed to fetch classifier data:", err);
-        setError("The model details couldn't be loaded. Refresh the page to try again.");
+        setUnavailable(
+          err.response?.status === 404
+            ? "This model no longer exists. Choose another model."
+            : "The model details couldn't be loaded. Refresh the page to try again."
+        );
       })
       .finally(() => setLoadingModel(false));
-  }, [selectedModel]);
+  }, [modelId, diseaseId]);
 
   const filledFlags = requiredFeatures.map(
     (f) => inputData[f] !== undefined && inputData[f] !== ""
@@ -90,7 +109,7 @@ function PredictionForm() {
     setError(null);
     try {
       const formData = new FormData();
-      formData.append("classifier_id", selectedModel.id);
+      formData.append("classifier_id", classifier.id);
       if (patientName) formData.append("name", patientName);
       if (patientAge) formData.append("age", patientAge);
       if (patientSex) formData.append("sex", patientSex);
@@ -118,16 +137,28 @@ function PredictionForm() {
 
   const goBack = () => navigate(`/diagnosis/${diseaseId}/models`);
 
-  if (!disease || !selectedModel) {
+  if (loadingModel && modelId) {
+    return (
+      <Box sx={{ backgroundColor: colors.surface, minHeight: "100vh" }}>
+        <NavBar />
+        <Box sx={{ maxWidth: 760, mx: "auto", px: { xs: 2, sm: 3 }, py: 5, display: "flex", alignItems: "center", gap: 2 }} role="status">
+          <CircularProgress size={24} />
+          <Typography sx={{ color: colors.muted }}>Loading the form…</Typography>
+        </Box>
+      </Box>
+    );
+  }
+
+  if (!modelId || unavailable || !classifier) {
     return (
       <Box sx={{ backgroundColor: colors.surface, minHeight: "100vh" }}>
         <NavBar />
         <Box sx={{ maxWidth: 760, mx: "auto", px: { xs: 2, sm: 3 }, py: 5 }}>
           <Alert severity="info" sx={{ mb: 2 }}>
-            Choose a test first. This page needs a test and a model.
+            {unavailable || "Choose a model first."}
           </Alert>
-          <Button variant="contained" onClick={() => navigate("/diagnosis")}>
-            Choose a test
+          <Button variant="contained" onClick={goBack}>
+            Choose a model
           </Button>
         </Box>
       </Box>
@@ -152,7 +183,7 @@ function PredictionForm() {
             {requiredFeatures.length}; the more you fill in, the more reliable the result.
           </Typography>
         )}
-        <ModelSummary disease={disease} classifier={classifier || selectedModel} />
+        <ModelSummary disease={disease} classifier={classifier} />
 
         {error && (
           <Alert severity="error" sx={{ mt: 3 }} onClose={() => setError(null)}>

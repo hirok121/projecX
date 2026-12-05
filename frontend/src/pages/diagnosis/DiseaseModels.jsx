@@ -41,9 +41,8 @@ function DiseaseModels() {
   }, [diseaseId]);
 
   const choose = (model) =>
-    navigate(`/diagnosis/${diseaseId}/predict`, {
-      state: { selectedModel: model, modality: modalityKey(model.modality), disease },
-    });
+    // The model is in the address, so refreshing or sharing the page keeps it.
+    navigate(`/diagnosis/${diseaseId}/predict?model=${model.id}`, { state: { disease } });
 
   return (
     <Box sx={{ backgroundColor: colors.surface, minHeight: "100vh" }}>

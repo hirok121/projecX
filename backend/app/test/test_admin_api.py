@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import connection
 from app.models.classifier import Classifier
+from app.models.diagnosis import Diagnosis
 from app.models.disease import Disease
 from app.models.user import User
 from app.routers import classifier, disease
@@ -30,7 +31,7 @@ def api(storage):
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
-    tables = [m.__table__ for m in (User, Disease, Classifier)]
+    tables = [m.__table__ for m in (User, Disease, Classifier, Diagnosis)]
     connection.Base.metadata.create_all(bind=engine, tables=tables)
     Session = sessionmaker(bind=engine)
 
@@ -218,3 +219,40 @@ def test_example_image_is_only_for_image_models(api):
         f"/classifiers/{model['id']}/example-image", files={"image": ("a.png", b"x")}
     )
     assert response.status_code == 400
+
+
+# ---------- deleting ----------
+
+
+def _model_folder(api, classifier_id):
+    with api.Session() as db:
+        row = db.get(Classifier, classifier_id)
+        return StorageService.get_classifier_directory(row.disease.storage_path, row.model_path)
+
+
+def test_unused_model_is_deleted_with_its_files(api, storage):
+    model = _classifier(api)
+    _upload(api, model["id"], write_pipeline(storage / "src"))
+    folder = _model_folder(api, model["id"])
+
+    assert api.delete(f"/classifiers/{model['id']}").status_code == 200
+
+    assert api.get(f"/classifiers/{model['id']}").status_code == 404
+    assert not folder.exists()
+
+
+def test_model_with_diagnoses_is_kept_whole_and_still_works(api, storage):
+    model = _classifier(api)
+    _upload(api, model["id"], write_pipeline(storage / "src"))
+    folder = _model_folder(api, model["id"])
+    with api.Session() as db:
+        db.add(User(id=1, email="p@example.com", full_name="P", hashed_password="x"))
+        db.add(Diagnosis(user_id=1, disease_id=model["disease_id"], classifier_id=model["id"], modality="Tabular"))
+        db.commit()
+
+    response = api.delete(f"/classifiers/{model['id']}")
+
+    assert response.status_code == 409
+    assert "Switch it off" in response.json()["detail"]
+    assert api.get(f"/classifiers/{model['id']}").json()["is_active"] is True
+    assert (folder / "pipeline.pkl").exists()

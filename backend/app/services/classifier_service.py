@@ -454,15 +454,29 @@ class ClassifierService:
         if not disease:
             raise HTTPException(status_code=404, detail="Associated disease not found")
 
-        try:
-            # Delete storage directory
-            StorageService.delete_classifier_directory(
-                disease.storage_path, classifier.model_path
+        # Past results point at this model, so it must stay. Checked before anything changes.
+        from app.models.diagnosis import Diagnosis
+
+        used = db.query(Diagnosis).filter(Diagnosis.classifier_id == classifier.id).count()
+        if used:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"This model can't be deleted because {used} diagnos"
+                    f"{'is uses' if used == 1 else 'es use'} it. Switch it off instead."
+                ),
             )
 
-            # Delete from database
+        try:
+            # Database first: if that fails, the model files are still there and it still works.
             db.delete(classifier)
             db.commit()
+            try:
+                StorageService.delete_classifier_directory(
+                    disease.storage_path, classifier.model_path
+                )
+            except Exception as e:
+                logger.warning(f"Deleted classifier {classifier.id}, but not its files: {e}")
 
             logger.info(
                 f"✅ Deleted classifier: {classifier.name} (ID: {classifier.id})"
