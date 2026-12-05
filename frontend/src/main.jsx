@@ -2,7 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import PropTypes from "prop-types";
 import App from "./App.jsx";
-import { AuthProvider } from "./context/AuthContext.jsx";
 import { ThemeProvider } from "@mui/material/styles";
 import clinicalTheme from "./theme/clinicalTheme.js";
 import "./index.css";
@@ -73,9 +72,8 @@ ErrorBoundary.propTypes = {
 export function MainApp() {
   return (
     <ThemeProvider theme={clinicalTheme}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      {/* App provides AuthProvider; a second one here checked the session twice per load */}
+      <App />
     </ThemeProvider>
   );
 }

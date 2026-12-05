@@ -157,7 +157,7 @@ const PlatformOverview = ({ id }) => {
             <AnimatedBox animationDelay="0s">
               <Typography variant="h2" gutterBottom sx={{ mb: 2 }}>
                 Your Gateway to{" "}
-                <Box component="span" sx={{ color: "#FF6B35" }}>
+                <Box component="span" sx={{ color: "#0E6B66" }}>
                   AI-Powered Medical Diagnostics
                 </Box>
               </Typography>

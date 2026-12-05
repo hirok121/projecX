@@ -293,10 +293,17 @@ export const AuthProvider = ({ children }) => {
           setIsAuthenticated(true);
         } catch (error) {
           logger.error('❌ Token validation failed:', error);
-          // Clear invalid tokens
-          clearTokens();
-          setIsAuthenticated(false);
-          setUser(null);
+          const rejected = [401, 403].includes(error.response?.status);
+          if (rejected) {
+            // The token is invalid or expired: sign out.
+            clearTokens();
+            setIsAuthenticated(false);
+            setUser(null);
+          } else {
+            // The server could not be reached (for example still starting): keep the
+            // person signed in rather than throwing their session away.
+            setIsAuthenticated(true);
+          }
         }
       } else {
         logger.info('ℹ️ No token found, user not authenticated');
