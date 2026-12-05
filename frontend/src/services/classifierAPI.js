@@ -5,6 +5,9 @@
 import api from "./api";
 import logger from '../utils/logger';
 
+// Sending a large model and running its test prediction can take minutes (Railway allows 5 for the upload).
+const MODEL_UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+
 export const classifierAPI = {
   // ============ Public Classifier Endpoints ============
   
@@ -95,6 +98,7 @@ export const classifierAPI = {
 
       const response = await api.put(`/classifiers/${classifierId}/model`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
+        timeout: MODEL_UPLOAD_TIMEOUT_MS,
       });
       return response.data;
     } catch (error) {

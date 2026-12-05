@@ -57,4 +57,5 @@ class ModelCache:
 
 
 tabular_models = ModelCache(gentabengine.load_model, max_size=10)
-image_models = ModelCache(genimgengine.load_model, max_size=3)  # TF models are large
+# One image model in memory at a time: the free Railway plan gives the backend 512 MB of RAM.
+image_models = ModelCache(genimgengine.load_model, max_size=1)
